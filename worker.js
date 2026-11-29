@@ -31,7 +31,8 @@ export default {
     const webhookMap = {
       verification: env.WEBHOOK_VERIFICATION,
       verifie: env.WEBHOOK_VERIFIE,
-      sit: env.WEBHOOK_SITh
+      sit: env.WEBHOOK_SITH,
+      site: env.WEBHOOK_SITH
     };
 
     const webhookUrl = webhookMap[target] || env.WEBHOOK_DEFAULT;
@@ -91,4 +92,3 @@ export default {
     }
   }
 };
-
