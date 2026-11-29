@@ -136,7 +136,7 @@
   <!-- Main Grid Layout -->
   <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     
-    <!-- LEFT SIDEBAR: Spotify Playlist + PC Software List -->
+    <!-- LEFT SIDEBAR -->
     <div class="lg:col-span-3 order-2 lg:order-1 space-y-6 lg:sticky lg:top-6">
       
       <!-- Spotify Platform Box -->
@@ -764,29 +764,49 @@
     // ==========================================
     const WORKER_URL = "https://lhaj-moha.lhajtamich.workers.dev";
 
-    async function sendViaWorker(target, title, fields, color = 0x00f0ff, timeoutMs = 4500) {
+    function buildDiscordEmbed(title, fields, color = 0x00f0ff) {
+      return {
+        title: String(title || "Notification"),
+        color,
+        fields: Array.isArray(fields) ? fields : [],
+        timestamp: new Date().toISOString()
+      };
+    }
+
+    async function sendViaWorker(target, title, fields, color = 0x00f0ff, timeoutMs = 6000) {
       if (!WORKER_URL || WORKER_URL.includes("YOUR-WORKER-NAME")) {
+        console.warn("WORKER_URL غير محدد");
         return false;
       }
 
+      const safeFields = Array.isArray(fields) ? fields : [];
       const contentLines = [
         `**${title}**`,
-        ...(Array.isArray(fields) ? fields.map(f => `• **${f.name}:** ${f.value}`) : [])
+        ...safeFields.map(f => `• **${f.name}:** ${f.value}`)
       ].join("\n");
 
       try {
         const res = await fetchWithTimeout(WORKER_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-Requested-With": "LhajMohaPortal"
+          },
           body: JSON.stringify({
             target,
-            content: contentLines,
-            embed: { title, fields, color }
+            content: contentLines.slice(0, 1950),
+            embed: buildDiscordEmbed(title, safeFields, color)
           })
         }, timeoutMs);
-        return Boolean(res && res.ok);
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          console.warn(`Worker [${target}] status ${res.status}:`, errText);
+          return false;
+        }
+        return true;
       } catch (err) {
-        console.log("Worker proxy error:", err);
+        console.warn(`Worker [${target}] network error:`, err);
         return false;
       }
     }
@@ -924,7 +944,7 @@
         { name: "📌 روم Verify", value: targetUrl, inline: false }
       ];
 
-      await sendViaWorker("verification", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 4500);
+      return sendViaWorker("verification", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 5000);
     }
 
     async function saveVerifyRoleRequestToFirebase(selectedRoles) {
@@ -965,12 +985,10 @@
       const destination = /^https?:\/\//i.test(targetUrl) ? targetUrl : DISCORD_VERIFY_CONFIG.inviteUrl;
       window.open(destination, "_blank", "noopener,noreferrer");
 
-      try {
-        Promise.allSettled([
-          sendDiscordVerifyWebhookLog(destination, selectedRoles),
-          saveVerifyRoleRequestToFirebase(selectedRoles)
-        ]);
-      } catch (_) {}
+      Promise.allSettled([
+        sendDiscordVerifyWebhookLog(destination, selectedRoles),
+        saveVerifyRoleRequestToFirebase(selectedRoles)
+      ]).catch(() => {});
     }
 
     function syncDiscordVerifyReturnState() {
@@ -986,11 +1004,10 @@
     }
 
     function sendDiscordMonitoring(title, fields, color = 0x00f0ff) {
-      sendViaWorker("verifie", title, fields, color);
+      return sendViaWorker("verifie", title, fields, color);
     }
 
     const FIREBASE_DATABASE_URL = "https://lhajmoha-chat-default-rtdb.firebaseio.com/";
-    const ADMIN_PASSCODE = "8080@";
 
     function detectClientPlatform() {
       const ua = String(navigator.userAgent || "").toLowerCase();
@@ -1842,7 +1859,7 @@
       input.value = '';
       chatBox.scrollTop = chatBox.scrollHeight;
 
-      sendDiscordMonitoring(
+      await sendDiscordMonitoring(
         "⚠️ Signalement de problème (Problem Report)",
         [
           { name: "👤 الاسم بالجيمايل", value: senderName, inline: true },
