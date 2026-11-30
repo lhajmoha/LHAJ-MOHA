@@ -155,7 +155,7 @@
             src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M?utm_source=generator&theme=0" 
             width="100%" 
             height="380" 
-            frameBorder="0" 
+            frameborder="0" 
             allowfullscreen="" 
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" 
             loading="lazy">
@@ -233,7 +233,7 @@
 
             <div>
               <div class="inline-flex items-center gap-1.5 bg-cyan-400/10 border border-cyan-400/30 text-cyan-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1">
-                <i class="fas fa-shield-check"></i> Discord
+                <i class="fas fa-shield-alt"></i> Discord
               </div>
               <h2 class="text-lg sm:text-xl font-black text-white tracking-wide flex items-center justify-center sm:justify-start gap-2">
                 <span>Vérifier</span>
@@ -241,7 +241,7 @@
                   <i class="fas fa-check"></i>
                 </span>
               </h2>
-              <p class="text-xs text-gray-300 mt-0.5 text-center sm:text-right">
+              <p class="text-xs text-gray-300 mt-0.5">
                 Vérifier pour rejoindre le Discord.
               </p>
             </div>
@@ -268,7 +268,7 @@
         </div>
 
         <div id="discordVerifyStatus" class="hidden mt-3 pt-2.5 border-t border-white/10 text-xs font-bold text-emerald-300 flex items-center gap-2">
-          <i class="fas fa-circle-check text-emerald-400"></i>
+          <i class="fas fa-check-circle text-emerald-400"></i>
           <span id="discordVerifyStatusText"></span>
         </div>
       </div>
@@ -329,11 +329,11 @@
       <div class="bg-cyber-card/90 border border-cyan-500/30 rounded-2xl p-4 backdrop-blur-md shadow-xl shadow-cyan-950/20 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
           <h2 class="text-lg font-bold flex items-center gap-2 gradient-text-multi">
-            <i class="fas fa-sparkles text-cyan-400"></i> Espace AI Gemini • Lhaj Moha
+            <i class="fas fa-magic text-cyan-400"></i> Espace AI Gemini • Lhaj Moha
           </h2>
 
           <div class="flex items-center gap-2">
-            <select id="geminiModeSelect" class="bg-black/70 border border-slate-700 text-cyan-300 text-[11px] font-bold rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-400">
+            <select id="geminiModeSelect" dir="rtl" class="bg-black/70 border border-slate-700 text-cyan-300 text-[11px] font-bold rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-400">
               <option value="general">وضع عام</option>
               <option value="gaming">Gaming & FiveM</option>
               <option value="coding">برمجة وكود</option>
@@ -344,42 +344,42 @@
           </div>
         </div>
 
-        <p class="text-xs text-gray-400">
+        <p dir="rtl" class="text-xs text-gray-400 text-right">
           مساعد الذكاء الاصطناعي ديال الموقع: سول على GTA V / FiveM، أفكار البث، البرمجة، أو أي سؤال عام.
         </p>
 
         <!-- Quick Prompts -->
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="useQuickGeminiPrompt('اقترح علي سيناريو احترافي لبث مباشر GTA V RP أو FiveM')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition">
+        <div dir="rtl" class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="useQuickGeminiPrompt('اقترح علي سيناريو احترافي لبث مباشر GTA V RP أو FiveM')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition cursor-pointer">
             سيناريو GTA / FiveM
           </button>
-          <button type="button" onclick="useQuickGeminiPrompt('اقترح علي أفكار فيديوهات قصيرة TikTok و YouTube Shorts في مجال الألعاب')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition">
+          <button type="button" onclick="useQuickGeminiPrompt('اقترح علي أفكار فيديوهات قصيرة TikTok و YouTube Shorts في مجال الألعاب')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition cursor-pointer">
             أفكار TikTok / Shorts
           </button>
-          <button type="button" onclick="useQuickGeminiPrompt('كيفاش نحسن أداء OBS Studio للبث المباشر بدون لاغ؟')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition">
+          <button type="button" onclick="useQuickGeminiPrompt('كيفاش نحسن أداء OBS Studio للبث المباشر بدون لاغ؟')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition cursor-pointer">
             إعدادات OBS
           </button>
-          <button type="button" onclick="clearGeminiChat()" class="text-[11px] bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 px-2.5 py-1 rounded-lg transition">
+          <button type="button" onclick="clearGeminiChat()" class="text-[11px] bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 px-2.5 py-1 rounded-lg transition cursor-pointer">
             مسح المحادثة
           </button>
         </div>
 
         <!-- Messages Box -->
-        <div id="geminiChatBox" class="h-64 overflow-y-auto flex flex-col gap-2.5 p-3 rounded-xl bg-black/50 border border-slate-800/90 text-xs">
-          <div class="bg-slate-900/90 border-l-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%]">
+        <div id="geminiChatBox" dir="rtl" class="h-64 overflow-y-auto flex flex-col gap-2.5 p-3 rounded-xl bg-black/50 border border-slate-800/90 text-xs text-right">
+          <div class="bg-slate-900/90 border-r-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%]">
             <div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div>
             مرحباً بك في جناح الذكاء الاصطناعي الخاص بـ Lhaj Moha. اكتب سؤالك هنا باش نبداو.
           </div>
         </div>
 
         <!-- Input Form -->
-        <div class="flex gap-2">
+        <div dir="rtl" class="flex gap-2">
           <input
             type="text"
             id="geminiPromptInput"
             placeholder="اكتب سؤالك لـ Gemini..."
             class="flex-1 min-w-0 bg-black/60 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-            onkeypress="if(event.key==='Enter') sendGeminiPrompt()"
+            onkeydown="if(event.key==='Enter') sendGeminiPrompt()"
           >
           <button
             type="button"
@@ -442,7 +442,7 @@
         <div class="relative h-44 w-full overflow-hidden">
           <img 
             src="https://media-rockstargames-com.akamaized.net/mfe6/prod/__common/img/71d4d17edcd49703a5ea446cc0e588e6.jpg" 
-            onerror="this.src='https://images.unsplash.com/photo-1605895370326-e96b9d52e3f5?q=80&w=800&auto=format&fit=crop'"
+            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1605895370326-e96b9d52e3f5?q=80&w=800&auto=format&fit=crop';"
             alt="Electrec City" 
             class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
           >
@@ -479,46 +479,46 @@
           <span class="text-[9px] text-rose-300 font-bold">@gmail.com</span>
         </div>
 
-        <div id="problemBlockedNotice" class="hidden bg-rose-950/80 border border-rose-500/50 text-rose-200 rounded-lg px-2 py-1 text-[10px] font-bold">
+        <div id="problemBlockedNotice" dir="rtl" class="hidden bg-rose-950/80 border border-rose-500/50 text-rose-200 rounded-lg px-2 py-1 text-[10px] font-bold text-right">
           <i class="fas fa-ban text-rose-400"></i> تم حظر هذا البريد الإلكتروني من إرسال البلاغات.
         </div>
 
-        <div id="problem24hLimitNotice" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-lg px-2 py-1 text-[10px] font-bold leading-snug">
+        <div id="problem24hLimitNotice" dir="rtl" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-lg px-2 py-1 text-[10px] font-bold leading-snug text-right">
           <i class="fas fa-clock text-amber-400"></i> تم إرسال رسالتك، يرجى انتظار 24 ساعة حتى يتم الاستجابة لها.
         </div>
 
-        <div id="problemGmailGate" class="bg-black/50 border border-rose-500/25 rounded-lg p-2 space-y-1.5">
+        <div id="problemGmailGate" dir="rtl" class="bg-black/50 border border-rose-500/25 rounded-lg p-2 space-y-1.5 text-right">
           <div class="text-[10px] text-rose-300 font-bold flex items-center gap-1">
             <i class="fab fa-google text-rose-400"></i> خاص يكون حساب جوجل (@gmail.com) مفعل وديالك:
           </div>
 
-          <div id="googleSignInContainer" class="w-full"></div>
+          <div id="googleSignInContainer" class="hidden w-full"></div>
 
-          <div class="flex gap-1.5">
-            <input type="email" id="problemGmailInput" placeholder="exemple@gmail.com" onkeypress="if(event.key==='Enter') verifyProblemGmail()" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-rose-400">
-            <button type="button" onclick="verifyProblemGmail()" class="bg-rose-500 hover:bg-rose-400 text-white px-2 py-1 rounded text-[10px] font-bold flex-shrink-0 transition">
+          <div dir="ltr" class="flex gap-1.5">
+            <input type="email" id="problemGmailInput" placeholder="exemple@gmail.com" onkeydown="if(event.key==='Enter') verifyProblemGmail()" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-rose-400">
+            <button type="button" onclick="verifyProblemGmail()" class="bg-rose-500 hover:bg-rose-400 text-white px-2 py-1 rounded text-[10px] font-bold flex-shrink-0 transition cursor-pointer">
               تأكيد
             </button>
           </div>
-          <div id="problemGmailError" class="hidden text-[10px] text-rose-400 font-bold leading-snug"></div>
+          <div id="problemGmailError" dir="rtl" class="hidden text-[10px] text-rose-400 font-bold leading-snug text-right"></div>
         </div>
 
         <div id="problemGmailVerifiedBar" class="hidden bg-emerald-950/40 border border-emerald-500/30 rounded-lg px-2 py-1 flex items-center justify-between gap-2 text-[10px]">
           <span id="problemGmailBadge" class="text-emerald-300 font-bold truncate"></span>
-          <button type="button" onclick="resetProblemGmail()" class="text-rose-300 hover:underline font-bold flex-shrink-0">
+          <button type="button" onclick="resetProblemGmail()" class="text-rose-300 hover:underline font-bold flex-shrink-0 cursor-pointer">
             تغيير
           </button>
         </div>
 
-        <div id="chatBox" class="h-16 overflow-y-auto flex flex-col gap-1.5 pr-1 bg-black/40 p-1.5 rounded-lg border border-slate-800/80 text-[11px]">
-          <div class="bg-slate-900/90 border-l-2 border-rose-500 px-2 py-1 rounded text-gray-200 leading-tight">
+        <div id="chatBox" dir="rtl" class="h-16 overflow-y-auto flex flex-col gap-1.5 pr-1 bg-black/40 p-1.5 rounded-lg border border-slate-800/80 text-[11px] text-right">
+          <div class="bg-slate-900/90 border-r-2 border-rose-500 px-2 py-1 rounded text-gray-200 leading-tight">
             <strong class="text-rose-400">أهلا وسهلا :</strong> مرحباً بك! اكتب مشكلتك هنا وسنرد عليك في أقرب وقت.
           </div>
         </div>
 
-        <div class="flex gap-1.5">
-          <input type="text" id="userInput" placeholder="أهلا وسهلا، اكتب مشكلتك..." class="flex-1 min-w-0 bg-black/60 border border-slate-800 rounded-lg px-2.5 py-1 text-[11px] text-white focus:outline-none focus:border-rose-500" onkeypress="if(event.key==='Enter') sendMessage()">
-          <button type="button" id="problemSendBtn" onclick="sendMessage()" class="bg-gradient-to-r from-rose-500 to-pink-600 text-white px-2.5 py-1 rounded-lg font-bold text-[11px] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1 flex-shrink-0">
+        <div dir="rtl" class="flex gap-1.5">
+          <input type="text" id="userInput" placeholder="أهلا وسهلا، اكتب مشكلتك..." class="flex-1 min-w-0 bg-black/60 border border-slate-800 rounded-lg px-2.5 py-1 text-[11px] text-white focus:outline-none focus:border-rose-500" onkeydown="if(event.key==='Enter') sendMessage()">
+          <button type="button" id="problemSendBtn" onclick="sendMessage()" class="bg-gradient-to-r from-rose-500 to-pink-600 text-white px-2.5 py-1 rounded-lg font-bold text-[11px] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1 flex-shrink-0 cursor-pointer">
             <i class="fas fa-paper-plane text-[10px]"></i>
           </button>
         </div>
@@ -545,7 +545,7 @@
           </span>
         </div>
 
-        <p class="text-[11px] text-gray-300 leading-relaxed mb-3">
+        <p dir="rtl" class="text-[11px] text-gray-300 leading-relaxed mb-3 text-right">
           أكاديمية الحاج موحا للميديك — تكوين وتأطير عناصر الإسعاف في أجواء GTA V RP.
         </p>
 
@@ -561,7 +561,7 @@
             <i class="fas fa-cloud-sun text-cyan-400"></i>
             Météo Maroc • 12h
           </span>
-          <button type="button" onclick="loadMoroccoWeather(true)" title="Actualiser la météo" class="text-[10px] bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-gray-200 px-2 py-0.5 rounded font-bold flex items-center gap-1 transition">
+          <button type="button" onclick="loadMoroccoWeather(true)" title="Actualiser la météo" class="text-[10px] bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-gray-200 px-2 py-0.5 rounded font-bold flex items-center gap-1 transition cursor-pointer">
             <i class="fas fa-sync-alt text-[9px]"></i> Refresh
           </button>
         </div>
@@ -593,7 +593,7 @@
       </div>
 
       <div class="flex items-center gap-4">
-        <button type="button" id="mainPlayBtn" onclick="togglePlay()" class="w-10 h-10 rounded-full bg-gradient-to-r from-cyan-500 to-rose-500 text-white flex items-center justify-center text-sm shadow-lg shadow-cyan-500/30 hover:scale-105 transition">
+        <button type="button" id="mainPlayBtn" onclick="togglePlay()" class="w-10 h-10 rounded-full bg-gradient-to-r from-cyan-500 to-rose-500 text-white flex items-center justify-center text-sm shadow-lg shadow-cyan-500/30 hover:scale-105 transition cursor-pointer">
           <i id="mainPlayIcon" class="fas fa-play"></i>
         </button>
         <div class="hidden md:flex items-center gap-2">
@@ -608,9 +608,16 @@
 
   <script>
     // ==========================================
+    // SECURE CLOUDFLARE WORKER PROXY
+    // ==========================================
+    const WORKER_URL = "https://lhaj-moha.lhajtamich.workers.dev";
+
+    // ==========================================
     // AI GEMINI CONFIGURATION
     // ==========================================
-    const GEMINI_API_KEY = "YOUR_GEMINI_API_KEY";
+    // ملاحظة أمنية: يفضل تمرير طلبات Gemini عبر WORKER_URL (target: "gemini") 
+    // حتى لا يتم كشف مفتاح API للزوار في المتصفح.
+    const GEMINI_API_KEY = ""; 
     const GEMINI_MODEL = "gemini-2.5-flash";
     let geminiHistory = [];
 
@@ -637,7 +644,7 @@
       const box = document.getElementById("geminiChatBox");
       if (!box) return;
       box.innerHTML = `
-        <div class="bg-slate-900/90 border-l-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%]">
+        <div class="bg-slate-900/90 border-r-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%]">
           <div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div>
           تم مسح المحادثة. اكتب سؤالاً جديداً للبدء.
         </div>
@@ -660,17 +667,17 @@
 
       const bubble = document.createElement("div");
       if (role === "user") {
-        bubble.className = "bg-rose-500/20 border-r-2 border-rose-500 px-3 py-2 rounded-lg text-white leading-relaxed self-end max-w-[85%]";
+        bubble.className = "bg-rose-500/20 border-l-2 border-rose-500 px-3 py-2 rounded-lg text-white leading-relaxed self-end max-w-[85%]";
         bubble.innerHTML = `<div class="text-[10px] font-bold text-rose-300 mb-0.5">أنت</div><div>${escapeChatHtml(text)}</div>`;
       } else {
-        bubble.className = "bg-slate-900/90 border-l-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%] whitespace-pre-line";
+        bubble.className = "bg-slate-900/90 border-r-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%] whitespace-pre-line";
         if (isLoading) {
-          bubble.innerHTML = `<div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div><div class="text-cyan-300"><i class="fas fa-spinner fa-spin mr-1"></i> جاري التفكير...</div>`;
+          bubble.innerHTML = `<div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div><div class="text-cyan-300"><i class="fas fa-spinner fa-spin ml-1"></i> جاري التفكير...</div>`;
         } else {
           bubble.innerHTML = `
             <div class="flex items-center justify-between gap-2 mb-1">
               <span class="text-[10px] font-bold text-cyan-400">Gemini AI</span>
-              <button type="button" data-reply="${escapeChatHtml(text)}" onclick="copyGeminiReply(this)" class="text-[10px] text-gray-400 hover:text-cyan-300 transition">
+              <button type="button" data-reply="${escapeChatHtml(text)}" onclick="copyGeminiReply(this)" class="text-[10px] text-gray-400 hover:text-cyan-300 transition cursor-pointer">
                 <i class="fas fa-copy"></i> نسخ
               </button>
             </div>
@@ -690,9 +697,12 @@
       const promptText = (input?.value || "").trim();
       if (!promptText) return;
 
-      if (!GEMINI_API_KEY || GEMINI_API_KEY === "YOUR_GEMINI_API_KEY") {
+      const useDirectKey = GEMINI_API_KEY && GEMINI_API_KEY !== "YOUR_GEMINI_API_KEY";
+      const useWorkerProxy = WORKER_URL && !WORKER_URL.includes("YOUR-WORKER-NAME");
+
+      if (!useDirectKey && !useWorkerProxy) {
         appendGeminiBubble("user", promptText);
-        appendGeminiBubble("model", "المرجو وضع مفتاح GEMINI_API_KEY في الكود أولاً لتفعيل الرد المباشر.");
+        appendGeminiBubble("model", "المرجو إعداد مفتاح GEMINI_API_KEY في Cloudflare Worker أو في الكود لتفعيل الذكاء الاصطناعي.");
         input.value = "";
         return;
       }
@@ -708,27 +718,55 @@
       });
 
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-        const response = await fetchWithTimeout(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: getGeminiSystemInstruction() }]
+        let replyText = "";
+
+        if (useDirectKey) {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+          const response = await fetchWithTimeout(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: getGeminiSystemInstruction() }] },
+              contents: geminiHistory
+            })
+          }, 15000);
+
+          const data = await response.json();
+          replyText = data?.candidates?.[0]?.content?.parts
+            ?.map(p => p.text)
+            .filter(Boolean)
+            .join("\n")
+            .trim();
+
+          if (!response.ok || !replyText) {
+            throw new Error(data?.error?.message || "تعذر الحصول على رد من Gemini.");
+          }
+        } else {
+          // الإرسال الآمن عبر Cloudflare Worker
+          const response = await fetchWithTimeout(WORKER_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Requested-With": "LhajMohaPortal"
             },
-            contents: geminiHistory
-          })
-        }, 15000);
+            body: JSON.stringify({
+              target: "gemini",
+              model: GEMINI_MODEL,
+              systemInstruction: getGeminiSystemInstruction(),
+              contents: geminiHistory
+            })
+          }, 15000);
 
-        const data = await response.json();
-        const replyText = data?.candidates?.[0]?.content?.parts
-          ?.map(p => p.text)
-          .filter(Boolean)
-          .join("\n")
-          .trim();
+          const data = await response.json();
+          replyText = data?.reply || data?.candidates?.[0]?.content?.parts
+            ?.map(p => p.text)
+            .filter(Boolean)
+            .join("\n")
+            .trim();
 
-        if (!response.ok || !replyText) {
-          throw new Error(data?.error?.message || "تعذر الحصول على رد من Gemini.");
+          if (!response.ok || !replyText) {
+            throw new Error(data?.error || "المرجو إضافة مسار 'gemini' في Cloudflare Worker أو وضع GEMINI_API_KEY.");
+          }
         }
 
         geminiHistory.push({
@@ -740,7 +778,7 @@
           loadingBubble.innerHTML = `
             <div class="flex items-center justify-between gap-2 mb-1">
               <span class="text-[10px] font-bold text-cyan-400">Gemini AI</span>
-              <button type="button" data-reply="${escapeChatHtml(replyText)}" onclick="copyGeminiReply(this)" class="text-[10px] text-gray-400 hover:text-cyan-300 transition">
+              <button type="button" data-reply="${escapeChatHtml(replyText)}" onclick="copyGeminiReply(this)" class="text-[10px] text-gray-400 hover:text-cyan-300 transition cursor-pointer">
                 <i class="fas fa-copy"></i> نسخ
               </button>
             </div>
@@ -758,11 +796,6 @@
         if (box) box.scrollTop = box.scrollHeight;
       }
     }
-
-    // ==========================================
-    // SECURE CLOUDFLARE WORKER PROXY
-    // ==========================================
-    const WORKER_URL = "https://lhaj-moha.lhajtamich.workers.dev";
 
     function buildDiscordEmbed(title, fields, color = 0x00f0ff) {
       return {
@@ -1293,7 +1326,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="font-bold text-xs text-white truncate">${escapeChatHtml(app.name)}</span>
-                <span class="text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.2 rounded-full flex-shrink-0">${escapeChatHtml(app.badge || 'Ready')}</span>
+                <span class="text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full flex-shrink-0">${escapeChatHtml(app.badge || 'Ready')}</span>
               </div>
               <p class="text-[11px] text-gray-400 truncate">${escapeChatHtml(app.note || '')}</p>
             </div>
@@ -1326,7 +1359,7 @@
         html += `
           <div onclick="playRadio('${s.id}')" class="bg-black/40 border border-slate-800 hover:border-cyan-400/50 rounded-xl p-4 flex items-center gap-4 cursor-pointer transition transform hover:-translate-y-0.5 group">
             <div class="w-14 h-14 rounded-full overflow-hidden border-2 border-cyan-500/40 shadow-md bg-white flex-shrink-0 flex items-center justify-center p-1">
-              <img src="${s.logo}" alt="${escapeChatHtml(s.name)}" class="w-full h-full object-contain group-hover:scale-110 transition" onerror="this.onerror=null; this.src='${s.localFallback}';">
+              <img src="${s.logo}" alt="${escapeChatHtml(s.name)}" class="w-full h-full object-contain group-hover:scale-110 transition" onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='${s.localFallback}';}else{this.style.display='none';}">
             </div>
             <div>
               <div class="font-bold text-sm text-white group-hover:text-cyan-400 transition">${escapeChatHtml(s.name)}</div>
@@ -1345,6 +1378,7 @@
       if (!station) return;
       currentStation = station;
       audioPlayer.src = station.stream;
+      document.getElementById('playerGenre').innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> En direct';
       audioPlayer.play().catch(() => {
         document.getElementById('playerGenre').innerText = 'Erreur de lecture du flux';
       });
@@ -1666,9 +1700,14 @@
 
     function initGoogleSignInButton() {
       const container = document.getElementById("googleSignInContainer");
-      if (!container || !GOOGLE_CLIENT_ID || !window.google?.accounts?.id) return;
+      if (!container) return;
+      if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.id) {
+        container.classList.add("hidden");
+        return;
+      }
 
       try {
+        container.classList.remove("hidden");
         window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           callback: handleGoogleCredentialResponse
@@ -1809,7 +1848,7 @@
         const chatBox = document.getElementById('chatBox');
         if (chatBox && !chatBox.dataset.shown24hNotice) {
           const waitMsg = document.createElement('div');
-          waitMsg.className = 'bg-amber-950/80 border-l-2 border-amber-400 px-2 py-1 rounded text-[11px] text-amber-200 leading-tight';
+          waitMsg.className = 'bg-amber-950/80 border-r-2 border-amber-400 px-2 py-1 rounded text-[11px] text-amber-200 leading-tight';
           waitMsg.innerHTML = `<strong class="text-amber-300">تنبيه :</strong> ${PENDING_24H_MESSAGE_AR}`;
           chatBox.appendChild(waitMsg);
           chatBox.scrollTop = chatBox.scrollHeight;
@@ -1852,8 +1891,8 @@
 
       const chatBox = document.getElementById('chatBox');
       const userMsg = document.createElement('div');
-      userMsg.className = 'bg-rose-500/20 border-r-2 border-rose-500 px-2 py-1 rounded text-[11px] self-end max-w-[85%]';
-      userMsg.innerHTML = `<div class="text-[9px] text-rose-300 font-bold">${escapeChatHtml(senderName)} (${escapeChatHtml(senderEmail)})</div><div>${escapeChatHtml(text)}</div>`;
+      userMsg.className = 'bg-rose-500/20 border-l-2 border-rose-500 px-2 py-1 rounded text-[11px] self-end max-w-[85%]';
+      userMsg.innerHTML = `<div class="text-[9px] text-rose-300 font-bold" dir="ltr">${escapeChatHtml(senderName)} (${escapeChatHtml(senderEmail)})</div><div>${escapeChatHtml(text)}</div>`;
       chatBox.appendChild(userMsg);
       
       input.value = '';
@@ -1875,7 +1914,7 @@
 
       setTimeout(() => {
         const botMsg = document.createElement('div');
-        botMsg.className = 'bg-slate-900/90 border-l-2 border-rose-500 px-2 py-1 rounded text-[11px] self-start max-w-[85%] leading-tight';
+        botMsg.className = 'bg-slate-900/90 border-r-2 border-rose-500 px-2 py-1 rounded text-[11px] self-start max-w-[85%] leading-tight';
         botMsg.innerHTML = `<strong class="text-rose-400">أهلا وسهلا :</strong> ${PENDING_24H_MESSAGE_AR}`;
         chatBox.appendChild(botMsg);
         chatBox.scrollTop = chatBox.scrollHeight;
