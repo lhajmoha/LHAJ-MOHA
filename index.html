@@ -1063,19 +1063,6 @@
     }
 
     let visitorNotifiedThisSession = false;
-    const SITE_VISITOR_NUM_KEY = "lhajmoha_site_visitor_num_v1";
-
-    function getNextSiteVisitorNumber() {
-      let current = 0;
-      try {
-        current = parseInt(localStorage.getItem(SITE_VISITOR_NUM_KEY) || "0", 10) || 0;
-        current += 1;
-        localStorage.setItem(SITE_VISITOR_NUM_KEY, String(current));
-      } catch (_) {
-        current = 1;
-      }
-      return current;
-    }
 
     async function measureVisitorPing() {
       const start = performance.now();
@@ -1091,7 +1078,7 @@
       const ua = String(navigator.userAgent || "");
       let deviceType = "حاسوب / بيسي (PC / Desktop)";
       if (/Mobi|Android|iPhone|iPod/i.test(ua)) {
-        deviceType = "هاتف / تليفون (Mobile)";
+        deviceType = "هاتف (Mobile)";
       } else if (/iPad|Tablet/i.test(ua) || (String(navigator.platform || "").toLowerCase() === "macintel" && navigator.maxTouchPoints > 1)) {
         deviceType = "لوحة إلكترونية (Tablet)";
       }
@@ -1103,18 +1090,14 @@
       else if (/Mac OS X/i.test(ua)) os = "macOS";
       else if (/Linux/i.test(ua)) os = "Linux";
 
-      let browser = "متصفح آخر";
+      let browser = "متصفح غير معروف";
       if (/Edg\//i.test(ua)) browser = "Microsoft Edge";
       else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = "Opera";
-      else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua) && !/OPR\//i.test(ua)) browser = "Google Chrome";
+      else if (/Chrome\//i.test(ua)) browser = "Google Chrome";
       else if (/Firefox\//i.test(ua)) browser = "Mozilla Firefox";
-      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua) && !/Chromium\//i.test(ua)) browser = "Safari";
-      else if (/MSIE|Trident/i.test(ua)) browser = "Internet Explorer";
+      else if (/Safari\//i.test(ua)) browser = "Safari";
 
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      const connectionType = conn ? (conn.effectiveType || conn.type || "غير محدد") : "غير محدد";
-
-      return { deviceType, os, browser, connectionType, ua };
+      return { deviceType, os, browser, ua };
     }
 
     async function fetchFullVisitorNetworkDetails() {
@@ -1124,27 +1107,23 @@
           const data = await res.json();
           if (data && data.success !== false) {
             const parts = [data.city, data.region, data.country].filter(Boolean);
-            const place = parts.length ? parts.join("، ") : "غير متوفر";
-            const hasCoords = typeof data.latitude === "number" && typeof data.longitude === "number";
-            const coords = hasCoords ? `${data.latitude}, ${data.longitude}` : "غير متوفر";
-            const mapUrl = hasCoords ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}` : "";
+            const address = parts.length ? parts.join("، ") : "غير متوفر";
+            const mapUrl = (typeof data.latitude === "number" && typeof data.longitude === "number")
+              ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
+              : "";
             const isp = data.connection?.isp || data.connection?.org || "غير متوفر";
-
             if (data.ip && !currentClientIp) {
               currentClientIp = String(data.ip).trim();
               try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
             }
-
             cachedIpLocationInfo = {
               ip: data.ip || currentClientIp || "غير متوفر",
-              address: place,
+              address,
               mapUrl
             };
-
             return {
               ip: data.ip || currentClientIp || "غير متوفر",
-              place,
-              coords,
+              address,
               mapUrl,
               isp
             };
@@ -1154,8 +1133,7 @@
 
       return {
         ip: currentClientIp || "غير متوفر",
-        place: "غير متوفر",
-        coords: "غير متوفر",
+        address: "غير متوفر",
         mapUrl: "",
         isp: "غير متوفر"
       };
@@ -1165,44 +1143,58 @@
       if (visitorNotifiedThisSession) return;
       try {
         if (sessionStorage.getItem("lhajmoha_visitor_notified_v2")) return;
+        sessionStorage.setItem("lhajmoha_visitor_notified_v2", "1");
       } catch (_) {}
+      visitorNotifiedThisSession = true;
 
-      const visitorNumber = getNextSiteVisitorNumber();
-      const [ping, net] = await Promise.all([
-        measureVisitorPing(),
-        fetchFullVisitorNetworkDetails()
-      ]);
       const dev = getDetailedDeviceAndBrowser();
       const accountInfo = detectConnectedAccountOrGmail();
-      const locationPin = net.mapUrl
-        ? `${net.coords} ([فتح الموقع في الخريطة](${net.mapUrl}))`
-        : net.coords;
       const refUrl = document.referrer ? String(document.referrer).slice(0, 200) : "Direct";
 
-      const ok = await sendViaWorker(
+      let ping = "غير متاح";
+      try {
+        ping = await Promise.race([
+          measureVisitorPing(),
+          new Promise(resolve => setTimeout(() => resolve("غير متاح"), 1500))
+        ]);
+      } catch (_) {}
+
+      let net = {
+        ip: currentClientIp || "غير متوفر",
+        address: "غير متوفر",
+        mapUrl: "",
+        isp: "غير متوفر"
+      };
+
+      try {
+        net = await Promise.race([
+          fetchFullVisitorNetworkDetails(),
+          new Promise(resolve => setTimeout(() => resolve(net), 2000))
+        ]);
+      } catch (_) {}
+
+      const positionText = net.mapUrl
+        ? `${net.address} ([فتح في الخريطة](${net.mapUrl}))`
+        : net.address;
+
+      await sendViaWorker(
         "sit",
-        `👀 زائر جديد دخل إلى الموقع (زائر #${visitorNumber})`,
+        "👀 زائر جديد دخل إلى الموقع",
         [
-          { name: "🔢 رقم الزائر", value: `\`#${visitorNumber}\``, inline: true },
           { name: "🌐 عنوان IP", value: `\`${net.ip}\``, inline: true },
-          { name: "🏙️ المكان", value: net.place, inline: true },
-          { name: "📍 تحديد الموقع", value: locationPin, inline: false },
-          { name: "📡 نوع الكونيكسيون / المزود", value: `${net.isp} (${dev.connectionType})`, inline: true },
-          { name: "💻 الجهاز (بيسي / تليفون)", value: `${dev.deviceType} - ${dev.os}`, inline: true },
-          { name: "🧭 المتصفح", value: dev.browser, inline: true },
+          { name: "📍 الموقع (Position)", value: positionText, inline: true },
+          { name: "📡 الكونيكسيون / المزود (ISP)", value: net.isp, inline: true },
+          { name: "💻 نوع الجهاز", value: dev.deviceType, inline: true },
+          { name: "🧭 المتصفح والنظام", value: `${dev.browser} (${dev.os})`, inline: true },
           { name: "⚡ البينغ (Ping)", value: ping, inline: true },
           { name: "📧 حساب Gmail / الاسم", value: accountInfo, inline: false },
           { name: "🔗 رابط الصفحة", value: window.location.href, inline: false },
           { name: "↩️ المصدر (Referrer)", value: refUrl, inline: true },
-          { name: "🆔 Device ID", value: MY_DEVICE_ID, inline: true }
+          { name: "🆔 Device ID", value: MY_DEVICE_ID, inline: true },
+          { name: "🪪 User-Agent", value: `\`\`\`${dev.ua.slice(0, 900)}\`\`\``, inline: false }
         ],
         0x10b981
       );
-
-      if (ok) {
-        visitorNotifiedThisSession = true;
-        try { sessionStorage.setItem("lhajmoha_visitor_notified_v2", "1"); } catch (_) {}
-      }
     }
 
     const DEVICE_STORAGE_KEY = "lhajmoha_chat_device_id";
@@ -1965,8 +1957,8 @@
   </script>
 </body>
 </html>
-```[cite: 5]
+```[cite: 4]
 
-### خطوة أخيرة بعد نسخ الكود
+### ملاحظة مهمة للتشغيل
 
-انسخ الكود الكامل في `index.html` وارفعه إلى GitHub Pages، وتأكد أن الوركر في Cloudflare منشور بـ **Deploy**[cite: 5]. ملي غادي يدخل شي واحد للسيت غادي يوصلك إشعار فيه: رقم الزائر، المكان، تحديد الموقع مع رابط الخريطة، الـ IP، نوع الكونيكسيون/المزود، نوع الجهاز (بيسي أو تليفون)، والمتصفح.
+انسخ هذا الملف في `index.html` وارفعه إلى GitHub Pages، وتأكد أن الوركر في Cloudflare منشور بـ **Deploy** مع تفعيل CORS وأنه متصل بـ `DISCORD_WEBHOOK`[cite: 1, 4]. هل احتجت تعديل أي جزء إضافي داخل الصفحة أو الوركر؟
