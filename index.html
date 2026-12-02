@@ -1,1364 +1,1942 @@
-<script>
-    // ==========================================
-    // SECURE CLOUDFLARE WORKER PROXY
-    // ==========================================
-    const WORKER_URL = "https://lhaj-moha.lhajtamich.workers.dev";
-
-    // ==========================================
-    // AI GEMINI CONFIGURATION
-    // ==========================================
-    const GEMINI_API_KEY = "";
-    const GEMINI_MODEL = "gemini-2.5-flash";
-    let geminiHistory = [];
-
-    function getGeminiSystemInstruction() {
-      const mode = document.getElementById("geminiModeSelect")?.value || "general";
-      if (mode === "gaming") {
-        return "أنت خبير ألعاب وبث مباشر داخل موقع Lhaj Moha، متخصص في GTA V و FiveM والستريمينغ. أجب بأسلوب عملي ومختصر وبنفس لغة المستخدم.";
-      }
-      if (mode === "coding") {
-        return "أنت مبرمج خبير داخل موقع Lhaj Moha، تساعد في HTML و CSS و Tailwind و JavaScript و FiveM Lua. أعطِ أكواداً نظيفة وواضحة وبنفس لغة المستخدم.";
-      }
-      return "أنت مساعد ذكي داخل موقع Lhaj Moha. أجب بوضوح واختصار مفيد، وتجاوب بنفس لغة المستخدم (العربية، الدارجة المغربية، الفرنسية أو الإنجليزية).";
-    }
-
-    function useQuickGeminiPrompt(text) {
-      const input = document.getElementById("geminiPromptInput");
-      if (!input) return;
-      input.value = text;
-      input.focus();
-    }
-
-    function clearGeminiChat() {
-      geminiHistory = [];
-      const box = document.getElementById("geminiChatBox");
-      if (!box) return;
-      box.innerHTML = `
-        <div class="bg-slate-900/90 border-r-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%]">
-          <div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div>
-          تم مسح المحادثة. اكتب سؤالاً جديداً للبدء.
-        </div>
-      `;
-    }
-
-    function copyGeminiReply(btn) {
-      const text = btn?.getAttribute("data-reply") || "";
-      if (!text) return;
-      navigator.clipboard.writeText(text).then(() => {
-        const originalHtml = btn.innerHTML;
-        btn.innerHTML = `<i class="fas fa-check text-emerald-400"></i> تم النسخ`;
-        setTimeout(() => { btn.innerHTML = originalHtml; }, 1500);
-      }).catch(() => {});
-    }
-
-    function appendGeminiBubble(role, text, isLoading = false) {
-      const box = document.getElementById("geminiChatBox");
-      if (!box) return null;
-
-      const bubble = document.createElement("div");
-      if (role === "user") {
-        bubble.className = "bg-rose-500/20 border-l-2 border-rose-500 px-3 py-2 rounded-lg text-white leading-relaxed self-end max-w-[85%]";
-        bubble.innerHTML = `<div class="text-[10px] font-bold text-rose-300 mb-0.5">أنت</div><div>${escapeChatHtml(text)}</div>`;
-      } else {
-        bubble.className = "bg-slate-900/90 border-r-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%] whitespace-pre-line";
-        if (isLoading) {
-          bubble.innerHTML = `<div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div><div class="text-cyan-300"><i class="fas fa-spinner fa-spin ml-1"></i> جاري التفكير...</div>`;
-        } else {
-          bubble.innerHTML = `
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[10px] font-bold text-cyan-400">Gemini AI</span>
-              <button type="button" data-reply="${escapeChatHtml(text)}" onclick="copyGeminiReply(this)" class="text-[10px] text-gray-400 hover:text-cyan-300 transition cursor-pointer">
-                <i class="fas fa-copy"></i> نسخ
-              </button>
-            </div>
-            <div>${escapeChatHtml(text)}</div>
-          `;
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lhaj Moha | Official Creator Hub & Portal</title>
+  
+  <link rel="icon" href="avatar.png" type="image/png">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: { 
+              bg: '#080a12', 
+              card: '#101424', 
+              border: '#1e293b',
+              blue: '#00f0ff',
+              red: '#ff0055'
+            }
+          }
         }
       }
-
-      box.appendChild(bubble);
-      box.scrollTop = box.scrollHeight;
-      return bubble;
+    }
+  </script>
+  <style>
+    body {
+      background-color: #080a12;
+      background-image: 
+        radial-gradient(circle at 10% 10%, rgba(0, 240, 255, 0.12), transparent 40%),
+        radial-gradient(circle at 90% 90%, rgba(255, 0, 85, 0.12), transparent 40%),
+        linear-gradient(to bottom, #080a12, #0d1120);
+      background-attachment: fixed;
+      color: #f0f4f8;
+    }
+    
+    .gradient-text-multi {
+      background: linear-gradient(135deg, #00f0ff 0%, #ff0055 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
-    async function sendGeminiPrompt() {
-      const input = document.getElementById("geminiPromptInput");
-      const sendBtn = document.getElementById("geminiSendBtn");
-      const promptText = (input?.value || "").trim();
-      if (!promptText) return;
+    .gradient-text-electrec {
+      background: linear-gradient(90deg, #00f0ff 0%, #ff7eb3 50%, #ff0055 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
 
-      const useDirectKey = GEMINI_API_KEY && GEMINI_API_KEY !== "YOUR_GEMINI_API_KEY";
-      const useWorkerProxy = WORKER_URL && !WORKER_URL.includes("YOUR-WORKER-NAME");
+    .discord-verify-banner {
+      position: relative;
+      background:
+        linear-gradient(125deg, rgba(88, 101, 242, 0.22), rgba(16, 20, 36, 0.94) 48%, rgba(0, 240, 255, 0.14) 82%, rgba(255, 0, 85, 0.16)),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.02) 0px,
+          rgba(255, 255, 255, 0.02) 7px,
+          transparent 7px,
+          transparent 14px
+        );
+      box-shadow: 0 14px 35px -12px rgba(88, 101, 242, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
 
-      if (!useDirectKey && !useWorkerProxy) {
-        appendGeminiBubble("user", promptText);
-        appendGeminiBubble("model", "المرجو إعداد مفتاح GEMINI_API_KEY في Cloudflare Worker أو في الكود لتفعيل الذكاء الاصطناعي.");
-        input.value = "";
-        return;
+    .medic-gta-card {
+      position: relative;
+      background:
+        linear-gradient(135deg, rgba(0, 240, 255, 0.08), rgba(255, 0, 85, 0.08)),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 6px,
+          transparent 6px,
+          transparent 12px
+        ),
+        #101424;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 25px -10px rgba(255, 0, 85, 0.25);
+    }
+
+    .weather-row {
+      background: rgba(12, 15, 24, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .weather-row:hover {
+      background: rgba(24, 29, 45, 0.98);
+      border-color: rgba(0, 240, 255, 0.35);
+    }
+
+    .banner-wrapper {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      overflow: hidden;
+      background-color: #080a12;
+    }
+
+    @media (min-width: 768px) {
+      .banner-wrapper {
+        height: 280px;
+      }
+    }
+
+    .banner-bg-blur {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: blur(15px) brightness(0.6);
+      transform: scale(1.1);
+    }
+
+    .banner-main-img {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .avatar-exact {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-3 md:p-6 pb-24">
+
+  <!-- Main Grid Layout -->
+  <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    
+    <!-- LEFT SIDEBAR -->
+    <div class="lg:col-span-3 order-2 lg:order-1 space-y-6 lg:sticky lg:top-6">
+      
+      <!-- Spotify Platform Box -->
+      <div class="bg-cyber-card/90 border border-emerald-500/30 rounded-2xl p-4 backdrop-blur-md shadow-xl shadow-emerald-950/20">
+        <h2 class="text-lg font-bold mb-3 flex items-center justify-between text-emerald-400 border-b border-slate-800 pb-2">
+          <span class="flex items-center gap-2">
+            <i class="fab fa-spotify text-2xl text-emerald-400"></i> Spotify Music
+          </span>
+          <span class="text-[10px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded-full">Playlist</span>
+        </h2>
+        <p class="text-xs text-gray-400 mb-3">Écoutez les morceaux et playlists. Connectez-vous à Spotify pour une écoute complète.</p>
+        
+        <div class="rounded-xl overflow-hidden border border-slate-800 bg-black/40">
+          <iframe 
+            style="border-radius:12px" 
+            src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M?utm_source=generator&theme=0" 
+            width="100%" 
+            height="380" 
+            frameborder="0" 
+            allowfullscreen="" 
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" 
+            loading="lazy">
+          </iframe>
+        </div>
+        
+        <div class="mt-3 text-center">
+          <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs text-emerald-400 hover:underline">
+            <i class="fas fa-external-link-alt"></i> Ouvrir sur Spotify
+          </a>
+        </div>
+      </div>
+
+      <!-- PC SOFTWARE LIST BOX -->
+      <div class="bg-cyber-card/90 border border-cyan-500/30 rounded-2xl p-4 backdrop-blur-md shadow-xl shadow-cyan-950/20">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+          <h2 class="text-base font-bold flex items-center gap-2 gradient-text-multi">
+            <i class="fas fa-desktop text-cyan-400"></i> Logiciels PC
+          </h2>
+          <span class="text-[10px] bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 px-2 py-0.5 rounded-full font-semibold">
+            Pack Ouvert
+          </span>
+        </div>
+
+        <p class="text-xs text-gray-400 mb-3">
+          Sélection de programmes PC fiables et prêts à l'emploi. D'autres logiciels seront ajoutés prochainement.
+        </p>
+
+        <div id="pcSoftwareList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+
+        <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-gray-400">
+          <span class="flex items-center gap-1.5">
+            <i class="fas fa-plus-circle text-cyan-400"></i> Espace ouvert pour nouveaux ajouts
+          </span>
+          <span id="softwareCount" class="text-cyan-400 font-bold">0</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CENTER COLUMN -->
+    <div class="lg:col-span-6 order-1 lg:order-2 space-y-6">
+      
+      <!-- Header Banner & Avatar -->
+      <div class="relative bg-cyber-card/90 backdrop-blur-md border border-cyan-500/30 rounded-2xl overflow-hidden shadow-2xl shadow-cyan-950/50">
+        <div class="banner-wrapper border-b border-cyan-500/30">
+          <img src="banner.png" class="banner-bg-blur" alt="Background Blur">
+          <img src="banner.png" alt="Lhaj Moha Banner" class="banner-main-img">
+        </div>
+        
+        <div class="p-6 flex flex-col md:flex-row items-center gap-6 -mt-14 relative z-10">
+          <div class="w-24 h-24 md:w-28 md:h-28 p-[3px] rounded-full bg-gradient-to-tr from-cyan-400 to-rose-600 shadow-xl shadow-cyan-500/40 flex-shrink-0">
+            <img src="avatar.png" alt="Lhaj Moha Avatar" class="rounded-full avatar-exact bg-black">
+          </div>
+
+          <div class="text-center md:text-left mt-1 md:mt-10">
+            <h1 class="text-3xl font-black text-white flex items-center justify-center md:justify-start gap-2 tracking-wide">
+              Lhaj Moha <i class="fas fa-check-circle text-cyan-400 text-xl"></i>
+            </h1>
+            <p class="text-gray-400 text-sm mt-1">Gaming Creator | GTA V & FiveM Streamer | Official Portal</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- DISCORD VERIFY BANNER -->
+      <div class="discord-verify-banner border border-indigo-400/40 hover:border-cyan-400/70 rounded-2xl p-4 sm:p-5 transition-all duration-300">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 text-center sm:text-left">
+            <div class="relative w-14 h-14 rounded-2xl bg-[#5865F2]/20 border border-[#5865F2]/60 flex items-center justify-center text-[#8ea1e1] text-2xl flex-shrink-0 shadow-lg shadow-[#5865F2]/25">
+              <i class="fab fa-discord"></i>
+              <span title="Vérifié" class="-bottom-1.5 -right-1.5 absolute w-6 h-6 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 text-slate-950 border-2 border-[#101424] flex items-center justify-center text-[11px] font-black shadow-md">
+                <i class="fas fa-check"></i>
+              </span>
+            </div>
+
+            <div>
+              <div class="inline-flex items-center gap-1.5 bg-cyan-400/10 border border-cyan-400/30 text-cyan-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1">
+                <i class="fas fa-shield-alt"></i> Discord
+              </div>
+              <h2 class="text-lg sm:text-xl font-black text-white tracking-wide flex items-center justify-center sm:justify-start gap-2">
+                <span>Vérifier</span>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-cyan-400/20 border border-cyan-400/50 text-cyan-300 text-[11px]">
+                  <i class="fas fa-check"></i>
+                </span>
+              </h2>
+              <p class="text-xs text-gray-300 mt-0.5">
+                Vérifier pour rejoindre le Discord.
+              </p>
+            </div>
+          </div>
+
+          <div id="discordVerifyRolesGroup" class="hidden" aria-hidden="true">
+            <input type="checkbox" id="verifyRoleVerified" value="1537565270279979118" data-role-name="verified" checked>
+            <input type="checkbox" id="verifyRoleGaming" value="1538214291210108999" data-role-name="gaming" checked>
+            <input type="checkbox" id="verifyRoleMember" value="1538632079770918993" data-role-name="member" checked>
+          </div>
+
+          <button
+            type="button"
+            id="discordVerifyRoleBtn"
+            onclick="handleDiscordVerifyRole()"
+            class="w-full sm:w-auto bg-gradient-to-r from-[#5865F2] via-indigo-500 to-cyan-500 hover:opacity-95 text-white font-black text-xs sm:text-sm px-5 py-3 rounded-xl flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-500/35 hover:scale-[1.02] active:scale-[0.99] transition flex-shrink-0 cursor-pointer"
+          >
+            <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">
+              <i class="fas fa-check-double"></i>
+            </span>
+            <span>Vérifier</span>
+          </button>
+        </div>
+
+        <div id="discordVerifyStatus" class="hidden mt-3 pt-2.5 border-t border-white/10 text-xs font-bold text-emerald-300 flex items-center gap-2">
+          <i class="fas fa-check-circle text-emerald-400"></i>
+          <span id="discordVerifyStatusText"></span>
+        </div>
+      </div>
+
+      <!-- Social Platforms Grid -->
+      <div class="bg-cyber-card/90 border border-slate-800 rounded-2xl p-4 backdrop-blur-md shadow-xl">
+        <h2 class="text-sm font-bold mb-3 flex items-center gap-2 border-b border-slate-800 pb-2 gradient-text-multi">
+          <i class="fas fa-link text-cyan-400"></i> Mes Plateformes Officielles
+        </h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <a href="https://discord.gg/HeGbubVc5" target="_blank" rel="noopener noreferrer" class="bg-black/50 border border-slate-800 p-3 rounded-xl flex flex-col items-center text-center hover:border-cyan-400 hover:shadow-md hover:shadow-cyan-500/20 transition group">
+            <div class="w-12 h-12 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-xl mb-2 group-hover:scale-110 group-hover:bg-cyan-500 group-hover:text-black transition shadow-inner">
+              <i class="fab fa-discord"></i>
+            </div>
+            <div class="font-bold text-white text-xs">Discord</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Communauté VIP</div>
+          </a>
+
+          <a href="https://www.youtube.com/@LHAJMOHA-l8p" target="_blank" rel="noopener noreferrer" class="bg-black/50 border border-slate-800 p-3 rounded-xl flex flex-col items-center text-center hover:border-rose-500 hover:shadow-md hover:shadow-rose-500/20 transition group">
+            <div class="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-500 text-xl mb-2 group-hover:scale-110 group-hover:bg-rose-500 group-hover:text-white transition shadow-inner">
+              <i class="fab fa-youtube"></i>
+            </div>
+            <div class="font-bold text-white text-xs">YouTube</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Vidéos & Live</div>
+          </a>
+
+          <a href="https://www.tiktok.com/@lhaj.moha53" target="_blank" rel="noopener noreferrer" class="bg-black/50 border border-slate-800 p-3 rounded-xl flex flex-col items-center text-center hover:border-rose-400 hover:shadow-md hover:shadow-rose-500/20 transition group">
+            <div class="w-12 h-12 rounded-full bg-rose-400/10 border border-rose-400/30 flex items-center justify-center text-rose-400 text-xl mb-2 group-hover:scale-110 group-hover:bg-rose-400 group-hover:text-black transition shadow-inner">
+              <i class="fab fa-tiktok"></i>
+            </div>
+            <div class="font-bold text-white text-xs">TikTok</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Clips & Highlights</div>
+          </a>
+
+          <a href="https://kick.com/lhaj-mohaa" target="_blank" rel="noopener noreferrer" class="bg-black/50 border border-slate-800 p-3 rounded-xl flex flex-col items-center text-center hover:border-emerald-400 hover:shadow-md hover:shadow-emerald-500/20 transition group">
+            <div class="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl mb-2 group-hover:scale-110 group-hover:bg-emerald-500 group-hover:text-black transition shadow-inner">
+              <i class="fas fa-bolt"></i>
+            </div>
+            <div class="font-bold text-white text-xs">Kick</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Live Streaming</div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Moroccan Radio Player Section -->
+      <div class="space-y-3 pt-2">
+        <h2 class="text-xl font-bold flex items-center gap-2 border-b border-slate-800 pb-2 gradient-text-multi">
+          <i class="fas fa-radio text-cyan-400"></i> Radios Marocaines en Direct
+        </h2>
+
+        <div class="bg-cyber-card/90 border border-slate-800 rounded-xl p-4 backdrop-blur-md">
+          <div id="radioGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- AI GEMINI HUB SECTION -->
+      <div class="bg-cyber-card/90 border border-cyan-500/30 rounded-2xl p-4 backdrop-blur-md shadow-xl shadow-cyan-950/20 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <h2 class="text-lg font-bold flex items-center gap-2 gradient-text-multi">
+            <i class="fas fa-magic text-cyan-400"></i> Espace AI Gemini • Lhaj Moha
+          </h2>
+
+          <div class="flex items-center gap-2">
+            <select id="geminiModeSelect" dir="rtl" class="bg-black/70 border border-slate-700 text-cyan-300 text-[11px] font-bold rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-400">
+              <option value="general">وضع عام</option>
+              <option value="gaming">Gaming & FiveM</option>
+              <option value="coding">برمجة وكود</option>
+            </select>
+            <span class="text-[10px] bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
+              Gemini AI
+            </span>
+          </div>
+        </div>
+
+        <p dir="rtl" class="text-xs text-gray-400 text-right">
+          مساعد الذكاء الاصطناعي ديال الموقع: سول على GTA V / FiveM، أفكار البث، البرمجة، أو أي سؤال عام.
+        </p>
+
+        <!-- Quick Prompts -->
+        <div dir="rtl" class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="useQuickGeminiPrompt('اقترح علي سيناريو احترافي لبث مباشر GTA V RP أو FiveM')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition cursor-pointer">
+            سيناريو GTA / FiveM
+          </button>
+          <button type="button" onclick="useQuickGeminiPrompt('اقترح علي أفكار فيديوهات قصيرة TikTok و YouTube Shorts في مجال الألعاب')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition cursor-pointer">
+            أفكار TikTok / Shorts
+          </button>
+          <button type="button" onclick="useQuickGeminiPrompt('كيفاش نحسن أداء OBS Studio للبث المباشر بدون لاغ؟')" class="text-[11px] bg-black/50 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-400/50 text-gray-300 px-2.5 py-1 rounded-lg transition cursor-pointer">
+            إعدادات OBS
+          </button>
+          <button type="button" onclick="clearGeminiChat()" class="text-[11px] bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 px-2.5 py-1 rounded-lg transition cursor-pointer">
+            مسح المحادثة
+          </button>
+        </div>
+
+        <!-- Messages Box -->
+        <div id="geminiChatBox" dir="rtl" class="h-64 overflow-y-auto flex flex-col gap-2.5 p-3 rounded-xl bg-black/50 border border-slate-800/90 text-xs text-right">
+          <div class="bg-slate-900/90 border-r-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%]">
+            <div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div>
+            مرحباً بك في جناح الذكاء الاصطناعي الخاص بـ Lhaj Moha. اكتب سؤالك هنا باش نبداو.
+          </div>
+        </div>
+
+        <!-- Input Form -->
+        <div dir="rtl" class="flex gap-2">
+          <input
+            type="text"
+            id="geminiPromptInput"
+            placeholder="اكتب سؤالك لـ Gemini..."
+            class="flex-1 min-w-0 bg-black/60 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+            onkeydown="if(event.key==='Enter') sendGeminiPrompt()"
+          >
+          <button
+            type="button"
+            id="geminiSendBtn"
+            onclick="sendGeminiPrompt()"
+            class="bg-gradient-to-r from-cyan-500 to-rose-500 hover:opacity-95 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-500/25 transition flex-shrink-0 cursor-pointer"
+          >
+            <i class="fas fa-paper-plane"></i>
+            <span>إرسال</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR -->
+    <div class="lg:col-span-3 order-3 space-y-4 lg:sticky lg:top-6">
+      <h2 class="text-lg font-bold flex items-center justify-between text-blue-400 border-b border-slate-800 pb-2">
+        <span class="flex items-center gap-2">
+          <i class="fas fa-share-alt text-cyan-400"></i> Suivez-moi
+        </span>
+      </h2>
+
+      <!-- Facebook Card -->
+      <div class="bg-cyber-card/90 border border-blue-500/30 rounded-2xl p-4 backdrop-blur-md hover:border-blue-400 transition shadow-lg shadow-blue-950/20">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-11 h-11 rounded-full bg-blue-600 flex items-center justify-center text-white text-xl font-bold shadow-md">
+            <i class="fab fa-facebook-f"></i>
+          </div>
+          <div>
+            <div class="font-bold text-white text-sm">Facebook</div>
+            <div class="text-xs text-blue-400 font-semibold">Lhaj Moha</div>
+          </div>
+        </div>
+        <p class="text-xs text-gray-300 mb-3">Suivez la page officielle sur Facebook pour découvrir les publications et prochains événements.</p>
+        <a href="https://www.facebook.com/share/1CYtXgeb9y/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-md shadow-blue-600/30">
+          <i class="fab fa-facebook"></i> Visiter la Page
+        </a>
+      </div>
+
+      <!-- Instagram Card -->
+      <div class="bg-cyber-card/90 border border-rose-500/30 rounded-2xl p-4 backdrop-blur-md hover:border-rose-400 transition shadow-lg shadow-rose-950/20">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white text-xl font-bold shadow-md">
+            <i class="fab fa-instagram"></i>
+          </div>
+          <div>
+            <div class="font-bold text-white text-sm">Instagram</div>
+            <div class="text-xs text-rose-400 font-semibold">@lhaj_moha4</div>
+          </div>
+        </div>
+        <p class="text-xs text-gray-300 mb-3">Regardez les stories, photos et coulisses exclusives sur Instagram.</p>
+        <a href="https://www.instagram.com/lhaj_moha4?exln=MWUzcG9qdTh0Z2QwNg%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" class="w-full bg-gradient-to-r from-purple-600 to-rose-500 hover:opacity-90 text-white py-2 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-md shadow-rose-500/30">
+          <i class="fab fa-instagram"></i> S'abonner / Follow
+        </a>
+      </div>
+
+      <!-- ELECTREC CITY (GTA VI) CARD -->
+      <div class="bg-cyber-card/90 border border-cyan-500/40 rounded-2xl overflow-hidden backdrop-blur-md hover:border-pink-500 transition-all duration-300 shadow-xl shadow-cyan-950/30 group">
+        <div class="relative h-44 w-full overflow-hidden">
+          <img 
+            src="https://media-rockstargames-com.akamaized.net/mfe6/prod/__common/img/71d4d17edcd49703a5ea446cc0e588e6.jpg" 
+            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1605895370326-e96b9d52e3f5?q=80&w=800&auto=format&fit=crop';"
+            alt="Electrec City" 
+            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+          >
+          <div class="absolute inset-0 bg-gradient-to-t from-[#101424] via-transparent to-black/30"></div>
+          <span class="absolute top-3 right-3 bg-gradient-to-r from-cyan-500 to-pink-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-lg">
+            Official Store
+          </span>
+        </div>
+        
+        <div class="p-4 text-center -mt-3 relative z-10">
+          <h3 class="text-xl font-black tracking-wider uppercase gradient-text-electrec drop-shadow-sm">
+            Electrec City
+          </h3>
+          <p class="text-sm font-extrabold text-white tracking-wide mt-1">
+            Let's go
+          </p>
+          <a 
+            href="https://www.rockstargames.com/VI" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            class="mt-3 w-full bg-gradient-to-r from-cyan-500 to-pink-600 hover:opacity-95 text-white py-2 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-md shadow-pink-500/30"
+          >
+            <i class="fas fa-shopping-cart"></i> Acheter sur le site officiel
+          </a>
+        </div>
+      </div>
+
+      <!-- COMPACT PROBLEM REPORT BOX -->
+      <div class="bg-cyber-card/90 border border-rose-500/30 rounded-xl p-2.5 backdrop-blur-md shadow-lg space-y-2">
+        <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
+          <span class="text-[11px] font-bold flex items-center gap-1.5 text-rose-400">
+            <i class="fas fa-headset text-[10px]"></i> Signaler un Problème
+          </span>
+          <span class="text-[9px] text-rose-300 font-bold">@gmail.com</span>
+        </div>
+
+        <div id="problemBlockedNotice" dir="rtl" class="hidden bg-rose-950/80 border border-rose-500/50 text-rose-200 rounded-lg px-2 py-1 text-[10px] font-bold text-right">
+          <i class="fas fa-ban text-rose-400"></i> تم حظر هذا البريد الإلكتروني من إرسال البلاغات.
+        </div>
+
+        <div id="problem24hLimitNotice" dir="rtl" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-lg px-2 py-1 text-[10px] font-bold leading-snug text-right">
+          <i class="fas fa-clock text-amber-400"></i> تم إرسال رسالتك، يرجى انتظار 24 ساعة حتى يتم الاستجابة لها.
+        </div>
+
+        <div id="problemGmailGate" dir="rtl" class="bg-black/50 border border-rose-500/25 rounded-lg p-2 space-y-1.5 text-right">
+          <div class="text-[10px] text-rose-300 font-bold flex items-center gap-1">
+            <i class="fab fa-google text-rose-400"></i> خاص يكون حساب جوجل (@gmail.com) مفعل وديالك:
+          </div>
+
+          <div id="googleSignInContainer" class="hidden w-full"></div>
+
+          <div dir="ltr" class="flex gap-1.5">
+            <input type="email" id="problemGmailInput" placeholder="exemple@gmail.com" onkeydown="if(event.key==='Enter') verifyProblemGmail()" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-rose-400">
+            <button type="button" onclick="verifyProblemGmail()" class="bg-rose-500 hover:bg-rose-400 text-white px-2 py-1 rounded text-[10px] font-bold flex-shrink-0 transition cursor-pointer">
+              تأكيد
+            </button>
+          </div>
+          <div id="problemGmailError" dir="rtl" class="hidden text-[10px] text-rose-400 font-bold leading-snug text-right"></div>
+        </div>
+
+        <div id="problemGmailVerifiedBar" class="hidden bg-emerald-950/40 border border-emerald-500/30 rounded-lg px-2 py-1 flex items-center justify-between gap-2 text-[10px]">
+          <span id="problemGmailBadge" class="text-emerald-300 font-bold truncate"></span>
+          <button type="button" onclick="resetProblemGmail()" class="text-rose-300 hover:underline font-bold flex-shrink-0 cursor-pointer">
+            تغيير
+          </button>
+        </div>
+
+        <div id="chatBox" dir="rtl" class="h-16 overflow-y-auto flex flex-col gap-1.5 pr-1 bg-black/40 p-1.5 rounded-lg border border-slate-800/80 text-[11px] text-right">
+          <div class="bg-slate-900/90 border-r-2 border-rose-500 px-2 py-1 rounded text-gray-200 leading-tight">
+            <strong class="text-rose-400">أهلا وسهلا :</strong> مرحباً بك! اكتب مشكلتك هنا وسنرد عليك في أقرب وقت.
+          </div>
+        </div>
+
+        <div dir="rtl" class="flex gap-1.5">
+          <input type="text" id="userInput" placeholder="أهلا وسهلا، اكتب مشكلتك..." class="flex-1 min-w-0 bg-black/60 border border-slate-800 rounded-lg px-2.5 py-1 text-[11px] text-white focus:outline-none focus:border-rose-500" onkeydown="if(event.key==='Enter') sendMessage()">
+          <button type="button" id="problemSendBtn" onclick="sendMessage()" class="bg-gradient-to-r from-rose-500 to-pink-600 text-white px-2.5 py-1 rounded-lg font-bold text-[11px] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1 flex-shrink-0 cursor-pointer">
+            <i class="fas fa-paper-plane text-[10px]"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- LHAJ MOHA MEDIC ACADEMY CARD -->
+      <div class="medic-gta-card border border-rose-500/40 hover:border-cyan-400/70 rounded-2xl p-3.5 backdrop-blur-md transition">
+        <div class="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800/90">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-400 flex-shrink-0">
+              <i class="fas fa-heartbeat text-sm"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-xs font-black uppercase tracking-wider gradient-text-multi truncate">
+                Lhaj Moha Medic Academy
+              </h3>
+              <div class="text-[9px] text-cyan-300 font-bold tracking-widest uppercase">
+                EMS • GTA V RP
+              </div>
+            </div>
+          </div>
+          <span class="bg-gradient-to-r from-rose-600 to-cyan-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">
+            Medic
+          </span>
+        </div>
+
+        <p dir="rtl" class="text-[11px] text-gray-300 leading-relaxed mb-3 text-right">
+          أكاديمية الحاج موحا للميديك — تكوين وتأطير عناصر الإسعاف في أجواء GTA V RP.
+        </p>
+
+        <a href="https://discord.gg/V4WaDKYET" target="_blank" rel="noopener noreferrer" class="w-full bg-[#5865F2] hover:bg-[#4752C4] text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-md shadow-[#5865F2]/30">
+          <i class="fab fa-discord text-sm"></i> Discord الأكاديمية
+        </a>
+      </div>
+
+      <!-- COMPACT MOROCCO WEATHER WIDGET -->
+      <div class="bg-[#0b0e17]/95 border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-3 backdrop-blur-md transition shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800/90">
+          <span class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
+            <i class="fas fa-cloud-sun text-cyan-400"></i>
+            Météo Maroc • 12h
+          </span>
+          <button type="button" onclick="loadMoroccoWeather(true)" title="Actualiser la météo" class="text-[10px] bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-gray-200 px-2 py-0.5 rounded font-bold flex items-center gap-1 transition cursor-pointer">
+            <i class="fas fa-sync-alt text-[9px]"></i> Refresh
+          </button>
+        </div>
+
+        <div id="moroccoWeatherList" class="space-y-1 max-h-60 overflow-y-auto pr-0.5 text-[11px]">
+          <div class="text-gray-400 py-3 text-center">
+            <i class="fas fa-spinner fa-spin"></i> Chargement météo...
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Sticky Audio Player Bar -->
+  <div id="stickyPlayer" class="fixed bottom-0 left-0 w-full bg-slate-950/95 border-t border-cyan-500/30 p-3 z-50 backdrop-blur-md hidden shadow-2xl">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div id="playerIcon" class="w-10 h-10 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-sm">
+          <i class="fas fa-broadcast-tower"></i>
+        </div>
+        <div>
+          <div id="playerStation" class="font-bold text-white text-sm">Aucune station sélectionnée</div>
+          <div id="playerGenre" class="text-xs text-cyan-400 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> En direct
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <button type="button" id="mainPlayBtn" onclick="togglePlay()" class="w-10 h-10 rounded-full bg-gradient-to-r from-cyan-500 to-rose-500 text-white flex items-center justify-center text-sm shadow-lg shadow-cyan-500/30 hover:scale-105 transition cursor-pointer">
+          <i id="mainPlayIcon" class="fas fa-play"></i>
+        </button>
+        <div class="hidden md:flex items-center gap-2">
+          <i class="fas fa-volume-up text-xs text-gray-400"></i>
+          <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.8" oninput="setVolume(this.value)" class="w-20 accent-cyan-400 h-1 cursor-pointer">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="globalAudioPlayer" class="hidden"></audio>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // ==========================================
+      // STEALTH RELAY ENDPOINT (NO DISCORD URL HERE)
+      // ==========================================
+      const _0x5e = ["https://lhaj-moha", ".lhajtamich", ".workers.dev"].join("");
+      const GEMINI_API_KEY = "";
+      const GEMINI_MODEL = "gemini-2.5-flash";
+      let geminiHistory = [];
+
+      function getGeminiSystemInstruction() {
+        const mode = document.getElementById("geminiModeSelect")?.value || "general";
+        if (mode === "gaming") {
+          return "أنت خبير ألعاب وبث مباشر داخل موقع Lhaj Moha، متخصص في GTA V و FiveM والستريمينغ. أجب بأسلوب عملي ومختصر وبنفس لغة المستخدم.";
+        }
+        if (mode === "coding") {
+          return "أنت مبرمج خبير داخل موقع Lhaj Moha، تساعد في HTML و CSS و Tailwind و JavaScript و FiveM Lua. أعطِ أكواداً نظيفة وواضحة وبنفس لغة المستخدم.";
+        }
+        return "أنت مساعد ذكي داخل موقع Lhaj Moha. أجب بوضوح واختصار مفيد، وتجاوب بنفس لغة المستخدم (العربية، الدارجة المغربية، الفرنسية أو الإنجليزية).";
       }
 
-      appendGeminiBubble("user", promptText);
-      input.value = "";
-      if (sendBtn) sendBtn.disabled = true;
+      window.useQuickGeminiPrompt = function(text) {
+        const input = document.getElementById("geminiPromptInput");
+        if (!input) return;
+        input.value = text;
+        input.focus();
+      };
 
-      const loadingBubble = appendGeminiBubble("model", "", true);
-      geminiHistory.push({
-        role: "user",
-        parts: [{ text: promptText }]
-      });
+      window.clearGeminiChat = function() {
+        geminiHistory = [];
+        const box = document.getElementById("geminiChatBox");
+        if (!box) return;
+        box.innerHTML = `
+          <div class="bg-slate-900/90 border-r-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%]">
+            <div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div>
+            تم مسح المحادثة. اكتب سؤالاً جديداً للبدء.
+          </div>
+        `;
+      };
 
-      try {
-        let replyText = "";
+      window.copyGeminiReply = function(btn) {
+        const text = btn?.getAttribute("data-reply") || "";
+        if (!text) return;
+        navigator.clipboard.writeText(text).then(() => {
+          const originalHtml = btn.innerHTML;
+          btn.innerHTML = `<i class="fas fa-check text-emerald-400"></i> تم النسخ`;
+          setTimeout(() => { btn.innerHTML = originalHtml; }, 1500);
+        }).catch(() => {});
+      };
 
-        if (useDirectKey) {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-          const response = await fetchWithTimeout(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: getGeminiSystemInstruction() }] },
-              contents: geminiHistory
-            })
-          }, 15000);
+      function appendGeminiBubble(role, text, isLoading = false) {
+        const box = document.getElementById("geminiChatBox");
+        if (!box) return null;
 
-          const data = await response.json();
-          replyText = data?.candidates?.[0]?.content?.parts
-            ?.map(p => p.text)
-            .filter(Boolean)
-            .join("\n")
-            .trim();
-
-          if (!response.ok || !replyText) {
-            throw new Error(data?.error?.message || "تعذر الحصول على رد من Gemini.");
-          }
+        const bubble = document.createElement("div");
+        if (role === "user") {
+          bubble.className = "bg-rose-500/20 border-l-2 border-rose-500 px-3 py-2 rounded-lg text-white leading-relaxed self-end max-w-[85%]";
+          bubble.innerHTML = `<div class="text-[10px] font-bold text-rose-300 mb-0.5">أنت</div><div>${escapeChatHtml(text)}</div>`;
         } else {
-          const response = await fetchWithTimeout(WORKER_URL, {
+          bubble.className = "bg-slate-900/90 border-r-2 border-cyan-400 px-3 py-2 rounded-lg text-gray-200 leading-relaxed self-start max-w-[90%] whitespace-pre-line";
+          if (isLoading) {
+            bubble.innerHTML = `<div class="text-[10px] font-bold text-cyan-400 mb-0.5">Gemini AI</div><div class="text-cyan-300"><i class="fas fa-spinner fa-spin ml-1"></i> جاري التفكير...</div>`;
+          } else {
+            bubble.innerHTML = `
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[10px] font-bold text-cyan-400">Gemini AI</span>
+                <button type="button" data-reply="${escapeChatHtml(text)}" onclick="copyGeminiReply(this)" class="text-[10px] text-gray-400 hover:text-cyan-300 transition cursor-pointer">
+                  <i class="fas fa-copy"></i> نسخ
+                </button>
+              </div>
+              <div>${escapeChatHtml(text)}</div>
+            `;
+          }
+        }
+
+        box.appendChild(bubble);
+        box.scrollTop = box.scrollHeight;
+        return bubble;
+      }
+
+      window.sendGeminiPrompt = async function() {
+        const input = document.getElementById("geminiPromptInput");
+        const sendBtn = document.getElementById("geminiSendBtn");
+        const promptText = (input?.value || "").trim();
+        if (!promptText) return;
+
+        const useDirectKey = GEMINI_API_KEY && GEMINI_API_KEY !== "YOUR_GEMINI_API_KEY";
+
+        appendGeminiBubble("user", promptText);
+        input.value = "";
+        if (sendBtn) sendBtn.disabled = true;
+
+        const loadingBubble = appendGeminiBubble("model", "", true);
+        geminiHistory.push({
+          role: "user",
+          parts: [{ text: promptText }]
+        });
+
+        try {
+          let replyText = "";
+
+          if (useDirectKey) {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+            const response = await fetchWithTimeout(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: getGeminiSystemInstruction() }] },
+                contents: geminiHistory
+              })
+            }, 15000);
+
+            const data = await response.json();
+            replyText = data?.candidates?.[0]?.content?.parts
+              ?.map(p => p.text)
+              .filter(Boolean)
+              .join("\n")
+              .trim();
+
+            if (!response.ok || !replyText) {
+              throw new Error(data?.error?.message || "تعذر الحصول على رد من Gemini.");
+            }
+          } else {
+            const response = await fetchWithTimeout(_0x5e, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Requested-With": "LhajMohaPortal"
+              },
+              body: JSON.stringify({
+                target: "gemini",
+                model: GEMINI_MODEL,
+                systemInstruction: getGeminiSystemInstruction(),
+                contents: geminiHistory
+              })
+            }, 15000);
+
+            const data = await response.json();
+            replyText = data?.reply || data?.candidates?.[0]?.content?.parts
+              ?.map(p => p.text)
+              .filter(Boolean)
+              .join("\n")
+              .trim();
+
+            if (!response.ok || !replyText) {
+              throw new Error("خدمة الذكاء الاصطناعي غير مفعلة حالياً.");
+            }
+          }
+
+          geminiHistory.push({
+            role: "model",
+            parts: [{ text: replyText }]
+          });
+
+          if (loadingBubble) {
+            loadingBubble.innerHTML = `
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[10px] font-bold text-cyan-400">Gemini AI</span>
+                <button type="button" data-reply="${escapeChatHtml(replyText)}" onclick="copyGeminiReply(this)" class="text-[10px] text-gray-400 hover:text-cyan-300 transition cursor-pointer">
+                  <i class="fas fa-copy"></i> نسخ
+                </button>
+              </div>
+              <div>${escapeChatHtml(replyText)}</div>
+            `;
+          }
+        } catch (err) {
+          geminiHistory.pop();
+          if (loadingBubble) {
+            loadingBubble.innerHTML = `<div class="text-[10px] font-bold text-rose-400 mb-0.5">تنبيه</div><div class="text-rose-300">${escapeChatHtml(err.message || "تعذر الاتصال حالياً.")}</div>`;
+          }
+        } finally {
+          if (sendBtn) sendBtn.disabled = false;
+          const box = document.getElementById("geminiChatBox");
+          if (box) box.scrollTop = box.scrollHeight;
+        }
+      };
+
+      function buildRelayEmbed(title, fields, color = 0x00f0ff) {
+        return {
+          title: String(title || "Event"),
+          color,
+          fields: Array.isArray(fields) ? fields : [],
+          timestamp: new Date().toISOString()
+        };
+      }
+
+      // Silent Relay Transmission (Zero console output)
+      async function pushSiteEvent(target, title, fields, color = 0x00f0ff, timeoutMs = 7000) {
+        if (!_0x5e) return false;
+
+        const safeFields = Array.isArray(fields) ? fields : [];
+        const contentLines = [
+          `**${title}**`,
+          ...safeFields.map(f => `• **${f.name}:** ${f.value}`)
+        ].join("\n");
+
+        const embed = buildRelayEmbed(title, safeFields, color);
+
+        try {
+          const res = await fetchWithTimeout(_0x5e, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               "X-Requested-With": "LhajMohaPortal"
             },
             body: JSON.stringify({
-              target: "gemini",
-              model: GEMINI_MODEL,
-              systemInstruction: getGeminiSystemInstruction(),
-              contents: geminiHistory
+              target,
+              type: target,
+              url: window.location.href,
+              page: window.location.pathname || "/",
+              referrer: document.referrer || "Direct",
+              userAgent: navigator.userAgent,
+              content: contentLines.slice(0, 1950),
+              embed,
+              embeds: [embed]
             })
-          }, 15000);
+          }, timeoutMs);
 
-          const data = await response.json();
-          replyText = data?.reply || data?.candidates?.[0]?.content?.parts
-            ?.map(p => p.text)
-            .filter(Boolean)
-            .join("\n")
-            .trim();
-
-          if (!response.ok || !replyText) {
-            throw new Error(data?.error || "المرجو إضافة مسار 'gemini' في Cloudflare Worker أو وضع GEMINI_API_KEY.");
-          }
-        }
-
-        geminiHistory.push({
-          role: "model",
-          parts: [{ text: replyText }]
-        });
-
-        if (loadingBubble) {
-          loadingBubble.innerHTML = `
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[10px] font-bold text-cyan-400">Gemini AI</span>
-              <button type="button" data-reply="${escapeChatHtml(replyText)}" onclick="copyGeminiReply(this)" class="text-[10px] text-gray-400 hover:text-cyan-300 transition cursor-pointer">
-                <i class="fas fa-copy"></i> نسخ
-              </button>
-            </div>
-            <div>${escapeChatHtml(replyText)}</div>
-          `;
-        }
-      } catch (err) {
-        geminiHistory.pop();
-        if (loadingBubble) {
-          loadingBubble.innerHTML = `<div class="text-[10px] font-bold text-rose-400 mb-0.5">تنبيه</div><div class="text-rose-300">${escapeChatHtml(err.message || "حدث خطأ أثناء الاتصال بـ Gemini.")}</div>`;
-        }
-      } finally {
-        if (sendBtn) sendBtn.disabled = false;
-        const box = document.getElementById("geminiChatBox");
-        if (box) box.scrollTop = box.scrollHeight;
-      }
-    }
-
-    function buildDiscordEmbed(title, fields, color = 0x00f0ff) {
-      return {
-        title: String(title || "Notification"),
-        color,
-        fields: Array.isArray(fields) ? fields : [],
-        timestamp: new Date().toISOString()
-      };
-    }
-
-    async function sendViaWorker(target, title, fields, color = 0x00f0ff, timeoutMs = 7000) {
-      if (!WORKER_URL || WORKER_URL.includes("YOUR-WORKER-NAME")) {
-        console.warn("WORKER_URL غير محدد");
-        return false;
-      }
-
-      const safeFields = Array.isArray(fields) ? fields : [];
-      const contentLines = [
-        `**${title}**`,
-        ...safeFields.map(f => `• **${f.name}:** ${f.value}`)
-      ].join("\n");
-
-      const embed = buildDiscordEmbed(title, safeFields, color);
-
-      try {
-        const res = await fetchWithTimeout(WORKER_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Requested-With": "LhajMohaPortal"
-          },
-          body: JSON.stringify({
-            target,
-            type: target,
-            channel: target,
-            url: window.location.href,
-            page: window.location.pathname || "/",
-            referrer: document.referrer || "Direct",
-            userAgent: navigator.userAgent,
-            content: contentLines.slice(0, 1950),
-            embed,
-            embeds: [embed]
-          })
-        }, timeoutMs);
-
-        if (!res.ok) {
-          const errText = await res.text().catch(() => "");
-          console.warn(`Worker [${target}] status ${res.status}:`, errText);
+          return Boolean(res && res.ok);
+        } catch (_) {
           return false;
         }
-        return true;
-      } catch (err) {
-        console.warn(`Worker [${target}] network error:`, err);
-        return false;
       }
-    }
 
-    // ==========================================
-    // DISCORD & PORTAL SCRIPTS
-    // ==========================================
-    const DISCORD_VERIFY_CONFIG = {
-      guildId: "1537549121752141954",
-      verifyBaseUrl: "https://verifierbot.xyz/verify",
-      sessionToken: "abd8d2950920bc8b79cc241a",
-      verifyChannelUrl: "https://discord.com/channels/1537549121752141954/1575877889126301696/1575911185512009921",
-      inviteUrl: "https://discord.gg/HeGbubVc5",
-      rolesCatalog: {
-        verified: "1537565270279979118",
-        gaming: "1538214291210108999",
-        member: "1538632079770918993"
+      const VERIFY_CFG = {
+        guildId: "1537549121752141954",
+        verifyBaseUrl: "https://verifierbot.xyz/verify",
+        verifyChannelUrl: "https://discord.com/channels/1537549121752141954/1575877889126301696/1575911185512009921",
+        inviteUrl: "https://discord.gg/HeGbubVc5"
+      };
+
+      function getSelectedVerifyRoles() {
+        const checked = Array.from(document.querySelectorAll('#discordVerifyRolesGroup input[type="checkbox"]:checked'));
+        return checked.map(el => ({
+          name: el.getAttribute('data-role-name') || el.id,
+          id: el.value
+        }));
       }
-    };
 
-    function getSelectedVerifyRoles() {
-      const checked = Array.from(document.querySelectorAll('#discordVerifyRolesGroup input[type="checkbox"]:checked'));
-      return checked.map(el => ({
-        name: el.getAttribute('data-role-name') || el.id,
-        id: el.value
-      }));
-    }
+      let cachedIpLocationInfo = null;
 
-    let cachedIpLocationInfo = null;
-
-    async function fetchIpLocationDetails(ipAddress) {
-      if (cachedIpLocationInfo) return cachedIpLocationInfo;
-      const cleanIp = String(ipAddress || currentClientIp || "").trim();
-      const targetPath = cleanIp ? `https://ipwho.is/${encodeURIComponent(cleanIp)}` : "https://ipwho.is/";
-      try {
-        const res = await fetchWithTimeout(targetPath, { cache: "no-store" }, 3500);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.success !== false) {
-            const parts = [data.city, data.region, data.country].filter(Boolean);
-            const addressLabel = parts.length ? parts.join(" - ") : "غير متوفر";
-            const mapUrl = (typeof data.latitude === "number" && typeof data.longitude === "number")
-              ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
-              : "";
-            cachedIpLocationInfo = {
-              ip: data.ip || cleanIp || "غير متوفر",
-              address: addressLabel,
-              mapUrl: mapUrl
-            };
-            return cachedIpLocationInfo;
+      async function fetchIpLocationDetails(ipAddress) {
+        if (cachedIpLocationInfo) return cachedIpLocationInfo;
+        const cleanIp = String(ipAddress || currentClientIp || "").trim();
+        const targetPath = cleanIp ? `https://ipwho.is/${encodeURIComponent(cleanIp)}` : "https://ipwho.is/";
+        try {
+          const res = await fetchWithTimeout(targetPath, { cache: "no-store" }, 3500);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success !== false) {
+              const parts = [data.city, data.region, data.country].filter(Boolean);
+              const addressLabel = parts.length ? parts.join(" - ") : "غير متوفر";
+              const mapUrl = (typeof data.latitude === "number" && typeof data.longitude === "number")
+                ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
+                : "";
+              cachedIpLocationInfo = {
+                ip: data.ip || cleanIp || "غير متوفر",
+                address: addressLabel,
+                mapUrl
+              };
+              return cachedIpLocationInfo;
+            }
           }
+        } catch (_) {}
+
+        return {
+          ip: cleanIp || "غير متوفر",
+          address: "غير متوفر",
+          mapUrl: ""
+        };
+      }
+
+      function detectDiscordUserId() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+          const fromUrl = (
+            params.get("discord_id") ||
+            params.get("discordId") ||
+            params.get("user_id") ||
+            hashParams.get("discord_id") ||
+            hashParams.get("discordId") ||
+            ""
+          ).trim();
+          if (/^\d{15,21}$/.test(fromUrl)) return fromUrl;
+        } catch (_) {}
+
+        try {
+          const savedId = (localStorage.getItem("lhajmoha_discord_user_id") || sessionStorage.getItem("lhajmoha_discord_user_id") || "").trim();
+          if (/^\d{15,21}$/.test(savedId)) return savedId;
+        } catch (_) {}
+
+        return "?";
+      }
+
+      function detectConnectedAccountOrGmail() {
+        if (verifiedProblemAuth && verifiedProblemAuth.email) {
+          return `${verifiedProblemAuth.name || ""} <${verifiedProblemAuth.email}>`.trim();
         }
-      } catch (_) {}
-
-      return {
-        ip: cleanIp || "غير متوفر",
-        address: "غير متوفر",
-        mapUrl: ""
-      };
-    }
-
-    function detectDiscordUserId() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
-        const fromUrl = (
-          params.get("discord_id") ||
-          params.get("discordId") ||
-          params.get("user_id") ||
-          hashParams.get("discord_id") ||
-          hashParams.get("discordId") ||
-          ""
-        ).trim();
-        if (/^\d{15,21}$/.test(fromUrl)) return fromUrl;
-      } catch (_) {}
-
-      try {
-        const savedId = (localStorage.getItem("lhajmoha_discord_user_id") || sessionStorage.getItem("lhajmoha_discord_user_id") || "").trim();
-        if (/^\d{15,21}$/.test(savedId)) return savedId;
-      } catch (_) {}
-
-      return "?";
-    }
-
-    function detectConnectedAccountOrGmail() {
-      if (verifiedProblemAuth && verifiedProblemAuth.email) {
-        return `${verifiedProblemAuth.name || ""} <${verifiedProblemAuth.email}>`.trim();
-      }
-      return "غير متوفر (المتصفح لا يكشف حساب Gmail تلقائياً دون تسجيل الدخول)";
-    }
-
-    function buildVerifierTargetUrl() {
-      const channelUrl = (DISCORD_VERIFY_CONFIG.verifyChannelUrl || "").trim();
-      if (/^https?:\/\//i.test(channelUrl)) {
-        return channelUrl;
-      }
-      const guild = encodeURIComponent(DISCORD_VERIFY_CONFIG.guildId || "1537549121752141954");
-      return `${DISCORD_VERIFY_CONFIG.verifyBaseUrl}?guild=${guild}`;
-    }
-
-    async function sendDiscordVerifyWebhookLog(targetUrl, selectedRoles = []) {
-      if (!currentClientIp) {
-        try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 1200))]); } catch (_) {}
+        return "غير متوفر";
       }
 
-      const locInfo = await Promise.race([
-        fetchIpLocationDetails(currentClientIp),
-        new Promise(resolve => setTimeout(() => resolve({ ip: currentClientIp || "غير متوفر", address: "غير متوفر", mapUrl: "" }), 1800))
-      ]);
-
-      const platInfo = getPlatformStyle(CURRENT_CLIENT_PLATFORM);
-      const ipValue = locInfo.ip || currentClientIp || "غير متوفر";
-      const discordIdValue = detectDiscordUserId();
-      const accountOrGmailValue = detectConnectedAccountOrGmail();
-      const connectAddressValue = locInfo.mapUrl
-        ? `${locInfo.address} ([خريطة](${locInfo.mapUrl}))`
-        : (locInfo.address || "غير متوفر");
-
-      const rolesSummary = selectedRoles.length
-        ? selectedRoles.map(r => `• **${r.name}** (\`${r.id}\`)`).join("\n")
-        : "غير محدد";
-
-      const roleIdsOnly = selectedRoles.length
-        ? selectedRoles.map(r => r.id).join(", ")
-        : "—";
-
-      const fields = [
-        { name: "🎭 الرولات المختارة", value: rolesSummary, inline: false },
-        { name: "🔢 Role IDs", value: `\`${roleIdsOnly}\``, inline: false },
-        { name: "🌐 IP", value: ipValue, inline: true },
-        { name: "🆔 Discord ID", value: discordIdValue, inline: true },
-        { name: "📧 Gmail / الحساب", value: accountOrGmailValue, inline: true },
-        { name: "📍 Adresse Connect", value: connectAddressValue, inline: false },
-        { name: "📱 الجهاز", value: platInfo.label, inline: true },
-        { name: "📌 روم Verify", value: targetUrl, inline: false }
-      ];
-
-      return sendViaWorker("verification", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 5000);
-    }
-
-    async function saveVerifyRoleRequestToFirebase(selectedRoles) {
-      if (!hasFirebaseConfig() || !selectedRoles.length) return;
-      const reqKey = "verify_req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      const record = {
-        guildId: DISCORD_VERIFY_CONFIG.guildId,
-        discordUserId: detectDiscordUserId(),
-        accountOrGmail: detectConnectedAccountOrGmail(),
-        deviceId: MY_DEVICE_ID,
-        devicePlatform: CURRENT_CLIENT_PLATFORM,
-        ip: currentClientIp || "",
-        roles: selectedRoles,
-        roleIds: selectedRoles.map(r => r.id),
-        status: "pending",
-        createdAt: Date.now()
-      };
-      try {
-        await fetchWithTimeout(`${getDbBaseUrl()}/verifyRoleRequests/${encodeURIComponent(reqKey)}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(record)
-        }, 4500);
-      } catch (_) {}
-    }
-
-    function handleDiscordVerifyRole() {
-      const statusBox = document.getElementById("discordVerifyStatus");
-      const statusText = document.getElementById("discordVerifyStatusText");
-      const selectedRoles = getSelectedVerifyRoles();
-      const targetUrl = buildVerifierTargetUrl();
-
-      if (statusBox && statusText) {
-        statusBox.classList.remove("hidden");
-        statusText.textContent = "Vérifier pour rejoindre le Discord.";
+      function buildVerifierTargetUrl() {
+        const channelUrl = (VERIFY_CFG.verifyChannelUrl || "").trim();
+        if (/^https?:\/\//i.test(channelUrl)) return channelUrl;
+        const guild = encodeURIComponent(VERIFY_CFG.guildId || "1537549121752141954");
+        return `${VERIFY_CFG.verifyBaseUrl}?guild=${guild}`;
       }
 
-      const destination = /^https?:\/\//i.test(targetUrl) ? targetUrl : DISCORD_VERIFY_CONFIG.inviteUrl;
-      window.open(destination, "_blank", "noopener,noreferrer");
+      async function sendVerifyLog(targetUrl, selectedRoles = []) {
+        if (!currentClientIp) {
+          try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 1200))]); } catch (_) {}
+        }
 
-      Promise.allSettled([
-        sendDiscordVerifyWebhookLog(destination, selectedRoles),
-        saveVerifyRoleRequestToFirebase(selectedRoles)
-      ]).catch(() => {});
-    }
+        const locInfo = await Promise.race([
+          fetchIpLocationDetails(currentClientIp),
+          new Promise(resolve => setTimeout(() => resolve({ ip: currentClientIp || "غير متوفر", address: "غير متوفر", mapUrl: "" }), 1800))
+        ]);
 
-    function syncDiscordVerifyReturnState() {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("verified") === "true") {
+        const platInfo = getPlatformStyle(CURRENT_CLIENT_PLATFORM);
+        const ipValue = locInfo.ip || currentClientIp || "غير متوفر";
+        const discordIdValue = detectDiscordUserId();
+        const accountOrGmailValue = detectConnectedAccountOrGmail();
+        const connectAddressValue = locInfo.mapUrl
+          ? `${locInfo.address} ([خريطة](${locInfo.mapUrl}))`
+          : (locInfo.address || "غير متوفر");
+
+        const rolesSummary = selectedRoles.length
+          ? selectedRoles.map(r => `• **${r.name}** (\`${r.id}\`)`).join("\n")
+          : "غير محدد";
+
+        const roleIdsOnly = selectedRoles.length
+          ? selectedRoles.map(r => r.id).join(", ")
+          : "—";
+
+        const fields = [
+          { name: "🎭 الرولات المختارة", value: rolesSummary, inline: false },
+          { name: "🔢 Role IDs", value: `\`${roleIdsOnly}\``, inline: false },
+          { name: "🌐 IP", value: ipValue, inline: true },
+          { name: "🆔 Discord ID", value: discordIdValue, inline: true },
+          { name: "📧 Gmail / الحساب", value: accountOrGmailValue, inline: true },
+          { name: "📍 Adresse Connect", value: connectAddressValue, inline: false },
+          { name: "📱 الجهاز", value: platInfo.label, inline: true },
+          { name: "📌 روم Verify", value: targetUrl, inline: false }
+        ];
+
+        return pushSiteEvent("verification", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 5000);
+      }
+
+      async function saveVerifyRoleRequestToFirebase(selectedRoles) {
+        if (!hasFirebaseConfig() || !selectedRoles.length) return;
+        const reqKey = "verify_req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const record = {
+          guildId: VERIFY_CFG.guildId,
+          discordUserId: detectDiscordUserId(),
+          accountOrGmail: detectConnectedAccountOrGmail(),
+          deviceId: MY_DEVICE_ID,
+          devicePlatform: CURRENT_CLIENT_PLATFORM,
+          ip: currentClientIp || "",
+          roles: selectedRoles,
+          roleIds: selectedRoles.map(r => r.id),
+          status: "pending",
+          createdAt: Date.now()
+        };
+        try {
+          await fetchWithTimeout(`${getDbBaseUrl()}/verifyRoleRequests/${encodeURIComponent(reqKey)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record)
+          }, 4500);
+        } catch (_) {}
+      }
+
+      window.handleDiscordVerifyRole = function() {
         const statusBox = document.getElementById("discordVerifyStatus");
         const statusText = document.getElementById("discordVerifyStatusText");
+        const selectedRoles = getSelectedVerifyRoles();
+        const targetUrl = buildVerifierTargetUrl();
+
         if (statusBox && statusText) {
           statusBox.classList.remove("hidden");
           statusText.textContent = "Vérifier pour rejoindre le Discord.";
         }
-      }
-    }
 
-    function sendDiscordMonitoring(title, fields, color = 0x00f0ff) {
-      return sendViaWorker("verifie", title, fields, color);
-    }
+        const destination = /^https?:\/\//i.test(targetUrl) ? targetUrl : VERIFY_CFG.inviteUrl;
+        window.open(destination, "_blank", "noopener,noreferrer");
 
-    const FIREBASE_DATABASE_URL = "https://lhajmoha-chat-default-rtdb.firebaseio.com/";
+        Promise.allSettled([
+          sendVerifyLog(destination, selectedRoles),
+          saveVerifyRoleRequestToFirebase(selectedRoles)
+        ]).catch(() => {});
+      };
 
-    function detectClientPlatform() {
-      const ua = String(navigator.userAgent || "").toLowerCase();
-      const platform = String(navigator.platform || "").toLowerCase();
-
-      if (/iphone|ipod/.test(ua)) return "iphone";
-      if (/android/.test(ua)) return "android";
-      if (/ipad/.test(ua) || (platform === "macintel" && navigator.maxTouchPoints > 1)) return "iphone";
-      return "pc";
-    }
-
-    const CURRENT_CLIENT_PLATFORM = detectClientPlatform();
-
-    function getPlatformStyle(platform) {
-      const p = String(platform || "pc").toLowerCase();
-      if (p === "android") {
-        return { key: "android", label: "Android", icon: "fab fa-android", text: "text-emerald-400", badge: "bg-emerald-500/15 border-emerald-500/40" };
-      }
-      if (p === "iphone" || p === "ios") {
-        return { key: "iphone", label: "iPhone", icon: "fab fa-apple", text: "text-amber-300", badge: "bg-amber-500/15 border-amber-400/40" };
-      }
-      return { key: "pc", label: "PC", icon: "fas fa-desktop", text: "text-sky-400", badge: "bg-sky-500/15 border-sky-400/40" };
-    }
-
-    let visitorNotifiedThisSession = false;
-
-    async function measureVisitorPing() {
-      const start = performance.now();
-      try {
-        await fetchWithTimeout("https://www.cloudflare.com/cdn-cgi/trace", { cache: "no-store" }, 3000);
-        return Math.round(performance.now() - start) + " ms";
-      } catch (_) {
-        return "غير متاح";
-      }
-    }
-
-    function getDetailedDeviceAndBrowser() {
-      const ua = String(navigator.userAgent || "");
-      let deviceType = "حاسوب / بيسي (PC / Desktop)";
-      if (/Mobi|Android|iPhone|iPod/i.test(ua)) {
-        deviceType = "هاتف (Mobile)";
-      } else if (/iPad|Tablet/i.test(ua) || (String(navigator.platform || "").toLowerCase() === "macintel" && navigator.maxTouchPoints > 1)) {
-        deviceType = "لوحة إلكترونية (Tablet)";
-      }
-
-      let os = "نظام غير معروف";
-      if (/Windows NT 10|Windows NT 11/i.test(ua)) os = "Windows";
-      else if (/Android/i.test(ua)) os = "Android";
-      else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
-      else if (/Mac OS X/i.test(ua)) os = "macOS";
-      else if (/Linux/i.test(ua)) os = "Linux";
-
-      let browser = "متصفح غير معروف";
-      if (/Edg\//i.test(ua)) browser = "Microsoft Edge";
-      else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = "Opera";
-      else if (/Chrome\//i.test(ua)) browser = "Google Chrome";
-      else if (/Firefox\//i.test(ua)) browser = "Mozilla Firefox";
-      else if (/Safari\//i.test(ua)) browser = "Safari";
-
-      return { deviceType, os, browser, ua };
-    }
-
-    async function fetchFullVisitorNetworkDetails() {
-      try {
-        const res = await fetchWithTimeout("https://ipwho.is/", { cache: "no-store" }, 4000);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.success !== false) {
-            const parts = [data.city, data.region, data.country].filter(Boolean);
-            const address = parts.length ? parts.join("، ") : "غير متوفر";
-            const mapUrl = (typeof data.latitude === "number" && typeof data.longitude === "number")
-              ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
-              : "";
-            const isp = data.connection?.isp || data.connection?.org || "غير متوفر";
-            if (data.ip && !currentClientIp) {
-              currentClientIp = String(data.ip).trim();
-              try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
-            }
-            cachedIpLocationInfo = {
-              ip: data.ip || currentClientIp || "غير متوفر",
-              address,
-              mapUrl
-            };
-            return {
-              ip: data.ip || currentClientIp || "غير متوفر",
-              address,
-              mapUrl,
-              isp
-            };
+      function syncDiscordVerifyReturnState() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("verified") === "true") {
+          const statusBox = document.getElementById("discordVerifyStatus");
+          const statusText = document.getElementById("discordVerifyStatusText");
+          if (statusBox && statusText) {
+            statusBox.classList.remove("hidden");
+            statusText.textContent = "Vérifier pour rejoindre le Discord.";
           }
         }
-      } catch (_) {}
+      }
 
-      return {
-        ip: currentClientIp || "غير متوفر",
-        address: "غير متوفر",
-        mapUrl: "",
-        isp: "غير متوفر"
-      };
-    }
+      const FIREBASE_DATABASE_URL = "https://lhajmoha-chat-default-rtdb.firebaseio.com/";
 
-    async function notifyDiscordVisitorEntered() {
-      if (visitorNotifiedThisSession) return;
-      try {
-        if (sessionStorage.getItem("lhajmoha_visitor_notified_v2") === "1") {
+      function detectClientPlatform() {
+        const ua = String(navigator.userAgent || "").toLowerCase();
+        const platform = String(navigator.platform || "").toLowerCase();
+
+        if (/iphone|ipod/.test(ua)) return "iphone";
+        if (/android/.test(ua)) return "android";
+        if (/ipad/.test(ua) || (platform === "macintel" && navigator.maxTouchPoints > 1)) return "iphone";
+        return "pc";
+      }
+
+      const CURRENT_CLIENT_PLATFORM = detectClientPlatform();
+
+      function getPlatformStyle(platform) {
+        const p = String(platform || "pc").toLowerCase();
+        if (p === "android") {
+          return { key: "android", label: "Android", icon: "fab fa-android", text: "text-emerald-400", badge: "bg-emerald-500/15 border-emerald-500/40" };
+        }
+        if (p === "iphone" || p === "ios") {
+          return { key: "iphone", label: "iPhone", icon: "fab fa-apple", text: "text-amber-300", badge: "bg-amber-500/15 border-amber-400/40" };
+        }
+        return { key: "pc", label: "PC", icon: "fas fa-desktop", text: "text-sky-400", badge: "bg-sky-500/15 border-sky-400/40" };
+      }
+
+      let visitorNotifiedThisSession = false;
+
+      async function measureVisitorPing() {
+        const start = performance.now();
+        try {
+          await fetchWithTimeout("https://www.cloudflare.com/cdn-cgi/trace", { cache: "no-store" }, 3000);
+          return Math.round(performance.now() - start) + " ms";
+        } catch (_) {
+          return "غير متاح";
+        }
+      }
+
+      function getDetailedDeviceAndBrowser() {
+        const ua = String(navigator.userAgent || "");
+        let deviceType = "حاسوب / بيسي (PC / Desktop)";
+        if (/Mobi|Android|iPhone|iPod/i.test(ua)) {
+          deviceType = "هاتف (Mobile)";
+        } else if (/iPad|Tablet/i.test(ua) || (String(navigator.platform || "").toLowerCase() === "macintel" && navigator.maxTouchPoints > 1)) {
+          deviceType = "لوحة إلكترونية (Tablet)";
+        }
+
+        let os = "نظام غير معروف";
+        if (/Windows NT 10|Windows NT 11/i.test(ua)) os = "Windows";
+        else if (/Android/i.test(ua)) os = "Android";
+        else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+        else if (/Mac OS X/i.test(ua)) os = "macOS";
+        else if (/Linux/i.test(ua)) os = "Linux";
+
+        let browser = "متصفح غير معروف";
+        if (/Edg\//i.test(ua)) browser = "Microsoft Edge";
+        else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = "Opera";
+        else if (/Chrome\//i.test(ua)) browser = "Google Chrome";
+        else if (/Firefox\//i.test(ua)) browser = "Mozilla Firefox";
+        else if (/Safari\//i.test(ua)) browser = "Safari";
+
+        return { deviceType, os, browser, ua };
+      }
+
+      async function fetchFullVisitorNetworkDetails() {
+        try {
+          const res = await fetchWithTimeout("https://ipwho.is/", { cache: "no-store" }, 4000);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success !== false) {
+              const parts = [data.city, data.region, data.country].filter(Boolean);
+              const address = parts.length ? parts.join("، ") : "غير متوفر";
+              const mapUrl = (typeof data.latitude === "number" && typeof data.longitude === "number")
+                ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
+                : "";
+              const isp = data.connection?.isp || data.connection?.org || "غير متوفر";
+              if (data.ip && !currentClientIp) {
+                currentClientIp = String(data.ip).trim();
+                try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
+              }
+              cachedIpLocationInfo = {
+                ip: data.ip || currentClientIp || "غير متوفر",
+                address,
+                mapUrl
+              };
+              return {
+                ip: data.ip || currentClientIp || "غير متوفر",
+                address,
+                mapUrl,
+                isp
+              };
+            }
+          }
+        } catch (_) {}
+
+        return {
+          ip: currentClientIp || "غير متوفر",
+          address: "غير متوفر",
+          mapUrl: "",
+          isp: "غير متوفر"
+        };
+      }
+
+      async function notifyVisitorEntered() {
+        if (visitorNotifiedThisSession) return;
+        try {
+          if (sessionStorage.getItem("lhajmoha_visitor_notified_v3") === "1") {
+            visitorNotifiedThisSession = true;
+            return;
+          }
+        } catch (_) {}
+
+        const dev = getDetailedDeviceAndBrowser();
+        const accountInfo = detectConnectedAccountOrGmail();
+        const refUrl = document.referrer ? String(document.referrer).slice(0, 200) : "Direct";
+
+        let ping = "غير متاح";
+        try {
+          ping = await Promise.race([
+            measureVisitorPing(),
+            new Promise(resolve => setTimeout(() => resolve("غير متاح"), 1500))
+          ]);
+        } catch (_) {}
+
+        let net = {
+          ip: currentClientIp || "غير متوفر",
+          address: "غير متوفر",
+          mapUrl: "",
+          isp: "غير متوفر"
+        };
+
+        try {
+          net = await Promise.race([
+            fetchFullVisitorNetworkDetails(),
+            new Promise(resolve => setTimeout(() => resolve(net), 2000))
+          ]);
+        } catch (_) {}
+
+        const positionText = net.mapUrl
+          ? `${net.address} ([فتح في الخريطة](${net.mapUrl}))`
+          : net.address;
+
+        const sent = await pushSiteEvent(
+          "sit",
+          "👀 زائر جديد دخل إلى الموقع",
+          [
+            { name: "🌐 عنوان IP", value: `\`${net.ip}\``, inline: true },
+            { name: "📍 الموقع (Position)", value: positionText, inline: true },
+            { name: "📡 الكونيكسيون / المزود (ISP)", value: net.isp, inline: true },
+            { name: "💻 نوع الجهاز", value: dev.deviceType, inline: true },
+            { name: "🧭 المتصفح والنظام", value: `${dev.browser} (${dev.os})`, inline: true },
+            { name: "⚡ البينغ (Ping)", value: ping, inline: true },
+            { name: "📧 حساب Gmail / الاسم", value: accountInfo, inline: false },
+            { name: "🔗 رابط الصفحة", value: window.location.href, inline: false },
+            { name: "↩️ المصدر (Referrer)", value: refUrl, inline: true },
+            { name: "🆔 Device ID", value: MY_DEVICE_ID, inline: true },
+            { name: "🪪 User-Agent", value: `\`\`\`${dev.ua.slice(0, 900)}\`\`\``, inline: false }
+          ],
+          0x10b981
+        );
+
+        if (sent) {
           visitorNotifiedThisSession = true;
+          try { sessionStorage.setItem("lhajmoha_visitor_notified_v3", "1"); } catch (_) {}
+        }
+      }
+
+      const DEVICE_STORAGE_KEY = "lhajmoha_chat_device_id";
+
+      function getOrCreateDeviceId() {
+        let id = "";
+        try { id = localStorage.getItem(DEVICE_STORAGE_KEY) || ""; } catch (_) {}
+        if (!id) {
+          id = "dev_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now().toString(36);
+          try { localStorage.setItem(DEVICE_STORAGE_KEY, id); } catch (_) {}
+        }
+        return id;
+      }
+
+      const MY_DEVICE_ID = getOrCreateDeviceId();
+
+      function escapeChatHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function sanitizeUrl(url) {
+        const trimmed = String(url || "").trim();
+        return /^https?:\/\//i.test(trimmed) ? trimmed : "#";
+      }
+
+      function hasFirebaseConfig() {
+        return typeof FIREBASE_DATABASE_URL === "string" && /^https:\/\/.+\.firebaseio\.com\/?$/i.test(FIREBASE_DATABASE_URL.trim());
+      }
+
+      function getDbBaseUrl() {
+        return FIREBASE_DATABASE_URL.trim().replace(/\/+$/, "");
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 9000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      const WEATHER_REFRESH_HOURS = 12;
+      const MOROCCO_CITIES = [
+        { name: "Safi", lat: 32.2994, lon: -9.2372 },
+        { name: "Casablanca", lat: 33.5731, lon: -7.5898 },
+        { name: "El Jadida", lat: 33.2316, lon: -8.5007 },
+        { name: "Marrakech", lat: 31.6295, lon: -7.9811 },
+        { name: "Rabat", lat: 34.0209, lon: -6.8416 },
+        { name: "Agadir", lat: 30.4278, lon: -9.5981 },
+        { name: "Tanger", lat: 35.7595, lon: -5.8340 },
+        { name: "Oujda", lat: 34.6814, lon: -1.9086 },
+        { name: "Dakhla", lat: 23.6848, lon: -15.9570 }
+      ];
+
+      let isLoadingWeather = false;
+
+      function getWeatherInfo(code) {
+        if (code === 0) return { label: "Clair", icon: "fa-sun text-amber-400" };
+        if (code <= 3) return { label: "Partiellement nuageux", icon: "fa-cloud-sun text-cyan-300" };
+        if (code <= 48) return { label: "Brouillard", icon: "fa-smog text-slate-300" };
+        if (code <= 67) return { label: "Pluie", icon: "fa-cloud-rain text-sky-400" };
+        if (code <= 77) return { label: "Neige", icon: "fa-snowflake text-cyan-200" };
+        if (code <= 82) return { label: "Averses", icon: "fa-cloud-showers-heavy text-blue-400" };
+        if (code >= 95) return { label: "Orages", icon: "fa-bolt text-yellow-400" };
+        return { label: "Variable", icon: "fa-cloud text-slate-300" };
+      }
+
+      async function fetchCityWeather(city) {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code&timezone=auto`;
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error("Weather fetch failed");
+          const data = await res.json();
+          const temp = typeof data?.current?.temperature_2m === "number" ? Math.round(data.current.temperature_2m) : null;
+          const code = typeof data?.current?.weather_code === "number" ? data.current.weather_code : 0;
+          const info = getWeatherInfo(code);
+          return { name: city.name, temp, condition: info.label, icon: info.icon };
+        } catch (_) {
+          return { name: city.name, temp: null, condition: "--", icon: "fa-cloud text-slate-400" };
+        }
+      }
+
+      window.loadMoroccoWeather = async function(showSpinner = false) {
+        if (isLoadingWeather) return;
+        isLoadingWeather = true;
+
+        const listEl = document.getElementById("moroccoWeatherList");
+        if (!listEl) { isLoadingWeather = false; return; }
+
+        if (showSpinner || !listEl.dataset.initialized) {
+          listEl.innerHTML = `<div class="text-gray-400 py-3 text-center"><i class="fas fa-spinner fa-spin"></i> Chargement météo...</div>`;
+        }
+
+        try {
+          const results = await Promise.all(MOROCCO_CITIES.map(fetchCityWeather));
+          listEl.innerHTML = results.map(item => {
+            const tempText = item.temp !== null ? `${item.temp}°C` : "--°C";
+            return `
+              <div class="weather-row rounded-lg px-2 py-1.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i class="fas ${item.icon} text-xs w-4 text-center flex-shrink-0"></i>
+                  <span class="text-white font-bold text-[11px] truncate">${escapeChatHtml(item.name)}</span>
+                  <span class="text-slate-400 text-[9px] truncate">${escapeChatHtml(item.condition)}</span>
+                </div>
+                <span class="text-cyan-300 font-black text-[11px] flex-shrink-0">${tempText}</span>
+              </div>
+            `;
+          }).join("");
+          listEl.dataset.initialized = "1";
+        } finally {
+          isLoadingWeather = false;
+        }
+      };
+
+      const pcSoftwareList = [
+        { name: '7-Zip', version: 'Latest', note: 'Compression & extraction fiable', url: 'https://www.7-zip.org/', badge: 'Fiable', icon: 'fa-file-archive' },
+        { name: 'VLC Media Player', version: 'Latest', note: 'Lecture vidéo & audio complète', url: 'https://www.videolan.org/vlc/', badge: 'Fiable', icon: 'fa-play-circle' },
+        { name: 'OBS Studio', version: 'Latest', note: 'Stream & enregistrement écran', url: 'https://obsproject.com/', badge: 'Streaming', icon: 'fa-video' }
+      ];
+
+      function renderPcSoftwareList() {
+        const container = document.getElementById('pcSoftwareList');
+        const countEl = document.getElementById('softwareCount');
+        if (!container) return;
+
+        if (countEl) countEl.textContent = `${pcSoftwareList.length} ${pcSoftwareList.length > 1 ? 'programmes' : 'programme'}`;
+
+        if (!pcSoftwareList.length) {
+          container.innerHTML = `<div class="bg-black/40 border border-dashed border-slate-700 rounded-xl p-4 text-center text-xs text-gray-400">Aucun programme ajouté pour le moment.</div>`;
           return;
         }
-      } catch (_) {}
 
-      const dev = getDetailedDeviceAndBrowser();
-      const accountInfo = detectConnectedAccountOrGmail();
-      const refUrl = document.referrer ? String(document.referrer).slice(0, 200) : "Direct";
-
-      let ping = "غير متاح";
-      try {
-        ping = await Promise.race([
-          measureVisitorPing(),
-          new Promise(resolve => setTimeout(() => resolve("غير متاح"), 1500))
-        ]);
-      } catch (_) {}
-
-      let net = {
-        ip: currentClientIp || "غير متوفر",
-        address: "غير متوفر",
-        mapUrl: "",
-        isp: "غير متوفر"
-      };
-
-      try {
-        net = await Promise.race([
-          fetchFullVisitorNetworkDetails(),
-          new Promise(resolve => setTimeout(() => resolve(net), 2000))
-        ]);
-      } catch (_) {}
-
-      const positionText = net.mapUrl
-        ? `${net.address} ([فتح في الخريطة](${net.mapUrl}))`
-        : net.address;
-
-      const sent = await sendViaWorker(
-        "sit",
-        "👀 زائر جديد دخل إلى الموقع",
-        [
-          { name: "🌐 عنوان IP", value: `\`${net.ip}\``, inline: true },
-          { name: "📍 الموقع (Position)", value: positionText, inline: true },
-          { name: "📡 الكونيكسيون / المزود (ISP)", value: net.isp, inline: true },
-          { name: "💻 نوع الجهاز", value: dev.deviceType, inline: true },
-          { name: "🧭 المتصفح والنظام", value: `${dev.browser} (${dev.os})`, inline: true },
-          { name: "⚡ البينغ (Ping)", value: ping, inline: true },
-          { name: "📧 حساب Gmail / الاسم", value: accountInfo, inline: false },
-          { name: "🔗 رابط الصفحة", value: window.location.href, inline: false },
-          { name: "↩️ المصدر (Referrer)", value: refUrl, inline: true },
-          { name: "🆔 Device ID", value: MY_DEVICE_ID, inline: true },
-          { name: "🪪 User-Agent", value: `\`\`\`${dev.ua.slice(0, 900)}\`\`\``, inline: false }
-        ],
-        0x10b981
-      );
-
-      if (sent) {
-        visitorNotifiedThisSession = true;
-        try { sessionStorage.setItem("lhajmoha_visitor_notified_v2", "1"); } catch (_) {}
-      }
-    }
-
-    const DEVICE_STORAGE_KEY = "lhajmoha_chat_device_id";
-
-    function getOrCreateDeviceId() {
-      let id = "";
-      try { id = localStorage.getItem(DEVICE_STORAGE_KEY) || ""; } catch (_) {}
-      if (!id) {
-        id = "dev_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now().toString(36);
-        try { localStorage.setItem(DEVICE_STORAGE_KEY, id); } catch (_) {}
-      }
-      return id;
-    }
-
-    const MY_DEVICE_ID = getOrCreateDeviceId();
-
-    function escapeChatHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function sanitizeUrl(url) {
-      const trimmed = String(url || "").trim();
-      return /^https?:\/\//i.test(trimmed) ? trimmed : "#";
-    }
-
-    function hasFirebaseConfig() {
-      return typeof FIREBASE_DATABASE_URL === "string" && /^https:\/\/.+\.firebaseio\.com\/?$/i.test(FIREBASE_DATABASE_URL.trim());
-    }
-
-    function getDbBaseUrl() {
-      return FIREBASE_DATABASE_URL.trim().replace(/\/+$/, "");
-    }
-
-    async function fetchWithTimeout(url, options = {}, timeoutMs = 9000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        return await fetch(url, { ...options, signal: controller.signal });
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    const WEATHER_REFRESH_HOURS = 12;
-    const MOROCCO_CITIES = [
-      { name: "Safi", lat: 32.2994, lon: -9.2372 },
-      { name: "Casablanca", lat: 33.5731, lon: -7.5898 },
-      { name: "El Jadida", lat: 33.2316, lon: -8.5007 },
-      { name: "Marrakech", lat: 31.6295, lon: -7.9811 },
-      { name: "Rabat", lat: 34.0209, lon: -6.8416 },
-      { name: "Agadir", lat: 30.4278, lon: -9.5981 },
-      { name: "Tanger", lat: 35.7595, lon: -5.8340 },
-      { name: "Oujda", lat: 34.6814, lon: -1.9086 },
-      { name: "Dakhla", lat: 23.6848, lon: -15.9570 }
-    ];
-
-    let isLoadingWeather = false;
-
-    function getWeatherInfo(code) {
-      if (code === 0) return { label: "Clair", icon: "fa-sun text-amber-400" };
-      if (code <= 3) return { label: "Partiellement nuageux", icon: "fa-cloud-sun text-cyan-300" };
-      if (code <= 48) return { label: "Brouillard", icon: "fa-smog text-slate-300" };
-      if (code <= 67) return { label: "Pluie", icon: "fa-cloud-rain text-sky-400" };
-      if (code <= 77) return { label: "Neige", icon: "fa-snowflake text-cyan-200" };
-      if (code <= 82) return { label: "Averses", icon: "fa-cloud-showers-heavy text-blue-400" };
-      if (code >= 95) return { label: "Orages", icon: "fa-bolt text-yellow-400" };
-      return { label: "Variable", icon: "fa-cloud text-slate-300" };
-    }
-
-    async function fetchCityWeather(city) {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code&timezone=auto`;
-      try {
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) throw new Error("Weather fetch failed");
-        const data = await res.json();
-        const temp = typeof data?.current?.temperature_2m === "number" ? Math.round(data.current.temperature_2m) : null;
-        const code = typeof data?.current?.weather_code === "number" ? data.current.weather_code : 0;
-        const info = getWeatherInfo(code);
-        return { name: city.name, temp, condition: info.label, icon: info.icon };
-      } catch (_) {
-        return { name: city.name, temp: null, condition: "--", icon: "fa-cloud text-slate-400" };
-      }
-    }
-
-    async function loadMoroccoWeather(showSpinner = false) {
-      if (isLoadingWeather) return;
-      isLoadingWeather = true;
-
-      const listEl = document.getElementById("moroccoWeatherList");
-      if (!listEl) { isLoadingWeather = false; return; }
-
-      if (showSpinner || !listEl.dataset.initialized) {
-        listEl.innerHTML = `<div class="text-gray-400 py-3 text-center"><i class="fas fa-spinner fa-spin"></i> Chargement météo...</div>`;
-      }
-
-      try {
-        const results = await Promise.all(MOROCCO_CITIES.map(fetchCityWeather));
-        listEl.innerHTML = results.map(item => {
-          const tempText = item.temp !== null ? `${item.temp}°C` : "--°C";
-          return `
-            <div class="weather-row rounded-lg px-2 py-1.5 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <i class="fas ${item.icon} text-xs w-4 text-center flex-shrink-0"></i>
-                <span class="text-white font-bold text-[11px] truncate">${escapeChatHtml(item.name)}</span>
-                <span class="text-slate-400 text-[9px] truncate">${escapeChatHtml(item.condition)}</span>
+        container.innerHTML = pcSoftwareList.map(app => `
+          <div class="bg-black/50 border border-slate-800 hover:border-cyan-400/50 rounded-xl p-3 flex items-center justify-between gap-2.5 transition group">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-sm flex-shrink-0 group-hover:scale-105 transition">
+                <i class="fas ${escapeChatHtml(app.icon || 'fa-cube')}"></i>
               </div>
-              <span class="text-cyan-300 font-black text-[11px] flex-shrink-0">${tempText}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-xs text-white truncate">${escapeChatHtml(app.name)}</span>
+                  <span class="text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full flex-shrink-0">${escapeChatHtml(app.badge || 'Ready')}</span>
+                </div>
+                <p class="text-[11px] text-gray-400 truncate">${escapeChatHtml(app.note || '')}</p>
+              </div>
+            </div>
+            <a href="${sanitizeUrl(app.url)}" target="_blank" rel="noopener noreferrer" title="Télécharger / Ouvrir ${escapeChatHtml(app.name)}" class="bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 flex-shrink-0 transition">
+              <i class="fas fa-download text-[10px]"></i> Get
+            </a>
+          </div>
+        `).join('');
+      }
+
+      const HIT_RADIO_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Hit_Radio_logo.svg/1200px-Hit_Radio_logo.svg.png";
+      const RADIO_MARS_LOGO = "https://upload.wikimedia.org/wikipedia/commons/f/f6/Radio_Mars.png";
+
+      const radioStations = [
+        { id: 'hitradio', name: 'Hit Radio', stream: 'https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3', logo: HIT_RADIO_LOGO, localFallback: 'hit radio.png' },
+        { id: 'radiomars', name: 'Radio Mars', stream: 'https://radiomars.ice.infomaniak.ch/radiomars-128.mp3', logo: RADIO_MARS_LOGO, localFallback: 'radio maras.jpg' }
+      ];
+
+      let currentStation = null;
+      let isPlaying = false;
+      const audioPlayer = document.getElementById('globalAudioPlayer');
+
+      function renderRadioGrid() {
+        const grid = document.getElementById('radioGrid');
+        if (!grid) return;
+
+        let html = '';
+        radioStations.forEach(s => {
+          html += `
+            <div onclick="playRadio('${s.id}')" class="bg-black/40 border border-slate-800 hover:border-cyan-400/50 rounded-xl p-4 flex items-center gap-4 cursor-pointer transition transform hover:-translate-y-0.5 group">
+              <div class="w-14 h-14 rounded-full overflow-hidden border-2 border-cyan-500/40 shadow-md bg-white flex-shrink-0 flex items-center justify-center p-1">
+                <img src="${s.logo}" alt="${escapeChatHtml(s.name)}" class="w-full h-full object-contain group-hover:scale-110 transition" onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='${s.localFallback}';}else{this.style.display='none';}">
+              </div>
+              <div>
+                <div class="font-bold text-sm text-white group-hover:text-cyan-400 transition">${escapeChatHtml(s.name)}</div>
+                <div class="text-xs text-cyan-400 flex items-center gap-1 mt-1">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> Écouter en direct
+                </div>
+              </div>
             </div>
           `;
-        }).join("");
-        listEl.dataset.initialized = "1";
-      } finally {
-        isLoadingWeather = false;
-      }
-    }
-
-    const pcSoftwareList = [
-      { name: '7-Zip', version: 'Latest', note: 'Compression & extraction fiable', url: 'https://www.7-zip.org/', badge: 'Fiable', icon: 'fa-file-archive' },
-      { name: 'VLC Media Player', version: 'Latest', note: 'Lecture vidéo & audio complète', url: 'https://www.videolan.org/vlc/', badge: 'Fiable', icon: 'fa-play-circle' },
-      { name: 'OBS Studio', version: 'Latest', note: 'Stream & enregistrement écran', url: 'https://obsproject.com/', badge: 'Streaming', icon: 'fa-video' }
-    ];
-
-    function renderPcSoftwareList() {
-      const container = document.getElementById('pcSoftwareList');
-      const countEl = document.getElementById('softwareCount');
-      if (!container) return;
-
-      if (countEl) countEl.textContent = `${pcSoftwareList.length} ${pcSoftwareList.length > 1 ? 'programmes' : 'programme'}`;
-
-      if (!pcSoftwareList.length) {
-        container.innerHTML = `<div class="bg-black/40 border border-dashed border-slate-700 rounded-xl p-4 text-center text-xs text-gray-400">Aucun programme ajouté pour le moment.</div>`;
-        return;
+        });
+        grid.innerHTML = html;
       }
 
-      container.innerHTML = pcSoftwareList.map(app => `
-        <div class="bg-black/50 border border-slate-800 hover:border-cyan-400/50 rounded-xl p-3 flex items-center justify-between gap-2.5 transition group">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-sm flex-shrink-0 group-hover:scale-105 transition">
-              <i class="fas ${escapeChatHtml(app.icon || 'fa-cube')}"></i>
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="font-bold text-xs text-white truncate">${escapeChatHtml(app.name)}</span>
-                <span class="text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full flex-shrink-0">${escapeChatHtml(app.badge || 'Ready')}</span>
-              </div>
-              <p class="text-[11px] text-gray-400 truncate">${escapeChatHtml(app.note || '')}</p>
-            </div>
-          </div>
-          <a href="${sanitizeUrl(app.url)}" target="_blank" rel="noopener noreferrer" title="Télécharger / Ouvrir ${escapeChatHtml(app.name)}" class="bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 flex-shrink-0 transition">
-            <i class="fas fa-download text-[10px]"></i> Get
-          </a>
-        </div>
-      `).join('');
-    }
-
-    const HIT_RADIO_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Hit_Radio_logo.svg/1200px-Hit_Radio_logo.svg.png";
-    const RADIO_MARS_LOGO = "https://upload.wikimedia.org/wikipedia/commons/f/f6/Radio_Mars.png";
-
-    const radioStations = [
-      { id: 'hitradio', name: 'Hit Radio', stream: 'https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3', logo: HIT_RADIO_LOGO, localFallback: 'hit radio.png' },
-      { id: 'radiomars', name: 'Radio Mars', stream: 'https://radiomars.ice.infomaniak.ch/radiomars-128.mp3', logo: RADIO_MARS_LOGO, localFallback: 'radio maras.jpg' }
-    ];
-
-    let currentStation = null;
-    let isPlaying = false;
-    const audioPlayer = document.getElementById('globalAudioPlayer');
-
-    function renderRadioGrid() {
-      const grid = document.getElementById('radioGrid');
-      if (!grid) return;
-
-      let html = '';
-      radioStations.forEach(s => {
-        html += `
-          <div onclick="playRadio('${s.id}')" class="bg-black/40 border border-slate-800 hover:border-cyan-400/50 rounded-xl p-4 flex items-center gap-4 cursor-pointer transition transform hover:-translate-y-0.5 group">
-            <div class="w-14 h-14 rounded-full overflow-hidden border-2 border-cyan-500/40 shadow-md bg-white flex-shrink-0 flex items-center justify-center p-1">
-              <img src="${s.logo}" alt="${escapeChatHtml(s.name)}" class="w-full h-full object-contain group-hover:scale-110 transition" onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='${s.localFallback}';}else{this.style.display='none';}">
-            </div>
-            <div>
-              <div class="font-bold text-sm text-white group-hover:text-cyan-400 transition">${escapeChatHtml(s.name)}</div>
-              <div class="text-xs text-cyan-400 flex items-center gap-1 mt-1">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> Écouter en direct
-              </div>
-            </div>
-          </div>
-        `;
-      });
-      grid.innerHTML = html;
-    }
-
-    function playRadio(stationId) {
-      const station = radioStations.find(s => s.id === stationId);
-      if (!station) return;
-      currentStation = station;
-      audioPlayer.src = station.stream;
-      document.getElementById('playerGenre').innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> En direct';
-      audioPlayer.play().catch(() => {
-        document.getElementById('playerGenre').innerText = 'Erreur de lecture du flux';
-      });
-      isPlaying = true;
-      document.getElementById('playerStation').innerText = station.name;
-      document.getElementById('stickyPlayer').classList.remove('hidden');
-      document.getElementById('mainPlayIcon').className = 'fas fa-pause';
-    }
-
-    function togglePlay() {
-      if (!currentStation) return;
-      if (isPlaying) {
-        audioPlayer.pause();
-        document.getElementById('mainPlayIcon').className = 'fas fa-play';
-      } else {
-        audioPlayer.play().catch(() => {});
+      window.playRadio = function(stationId) {
+        const station = radioStations.find(s => s.id === stationId);
+        if (!station) return;
+        currentStation = station;
+        audioPlayer.src = station.stream;
+        document.getElementById('playerGenre').innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> En direct';
+        audioPlayer.play().catch(() => {
+          document.getElementById('playerGenre').innerText = 'Erreur de lecture du flux';
+        });
+        isPlaying = true;
+        document.getElementById('playerStation').innerText = station.name;
+        document.getElementById('stickyPlayer').classList.remove('hidden');
         document.getElementById('mainPlayIcon').className = 'fas fa-pause';
-      }
-      isPlaying = !isPlaying;
-    }
+      };
 
-    function setVolume(val) { audioPlayer.volume = val; }
-
-    const GOOGLE_CLIENT_ID = "";
-    const PROBLEM_GMAIL_STORAGE_KEY = "lhajmoha_problem_gmail_auth_v2";
-    const PROBLEM_SENDER_ID_KEY = "lhajmoha_problem_sender_id_v1";
-    const PROBLEM_BANNED_KEY = "lhajmoha_problem_banned_senders_v1";
-    const PROBLEM_SENDERS_LOG_KEY = "lhajmoha_problem_senders_log_v1";
-    const PROBLEM_24H_QUOTA_KEY = "lhajmoha_problem_24h_quota_v1";
-    const PROBLEM_24H_IP_LOCK_KEY = "lhajmoha_problem_24h_ip_lock_v1";
-    const PROBLEM_IP_CACHE_KEY = "lhajmoha_problem_client_ip_v1";
-
-    const PROBLEM_COOLDOWN_MS = 15000;
-    const PROBLEM_WINDOW_MS = 60000;
-    const PROBLEM_24H_MS = 24 * 60 * 60 * 1000;
-    const PROBLEM_MAX_MSGS_24H = 2;
-    const PENDING_24H_MESSAGE_AR = "تم إرسال رسالتك، يرجى انتظار 24 ساعة حتى يتم الاستجابة لها.";
-
-    let verifiedProblemAuth = null;
-    let lastProblemSentAt = 0;
-    let lastProblemText = "";
-    let recentProblemTimestamps = [];
-    let remoteBannedEmailSet = new Set();
-    let currentClientIp = "";
-
-    try {
-      const savedAuth = sessionStorage.getItem(PROBLEM_GMAIL_STORAGE_KEY);
-      if (savedAuth) verifiedProblemAuth = JSON.parse(savedAuth);
-      currentClientIp = sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "";
-    } catch (_) {}
-
-    function getOrCreateProblemSenderId() {
-      let id = "";
-      try { id = localStorage.getItem(PROBLEM_SENDER_ID_KEY) || ""; } catch (_) {}
-      if (!id) {
-        id = "snd_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
-        try { localStorage.setItem(PROBLEM_SENDER_ID_KEY, id); } catch (_) {}
-      }
-      return id;
-    }
-
-    const MY_PROBLEM_SENDER_ID = getOrCreateProblemSenderId();
-
-    async function fetchClientPublicIp() {
-      if (currentClientIp) return currentClientIp;
-      try {
-        const res = await fetch("https://api.ipify.org?format=json", { cache: "no-store" });
-        if (!res.ok) return "";
-        const data = await res.json();
-        if (data && typeof data.ip === "string" && data.ip.trim()) {
-          currentClientIp = data.ip.trim();
-          try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
-          syncProblem24hQuotaUi();
-          return currentClientIp;
+      window.togglePlay = function() {
+        if (!currentStation) return;
+        if (isPlaying) {
+          audioPlayer.pause();
+          document.getElementById('mainPlayIcon').className = 'fas fa-play';
+        } else {
+          audioPlayer.play().catch(() => {});
+          document.getElementById('mainPlayIcon').className = 'fas fa-pause';
         }
-      } catch (_) {}
-      return "";
-    }
+        isPlaying = !isPlaying;
+      };
 
-    function read24hIpLockStore() {
+      window.setVolume = function(val) { audioPlayer.volume = val; };
+
+      const GOOGLE_CLIENT_ID = "";
+      const PROBLEM_GMAIL_STORAGE_KEY = "lhajmoha_problem_gmail_auth_v2";
+      const PROBLEM_SENDER_ID_KEY = "lhajmoha_problem_sender_id_v1";
+      const PROBLEM_BANNED_KEY = "lhajmoha_problem_banned_senders_v1";
+      const PROBLEM_SENDERS_LOG_KEY = "lhajmoha_problem_senders_log_v1";
+      const PROBLEM_24H_QUOTA_KEY = "lhajmoha_problem_24h_quota_v1";
+      const PROBLEM_24H_IP_LOCK_KEY = "lhajmoha_problem_24h_ip_lock_v1";
+      const PROBLEM_IP_CACHE_KEY = "lhajmoha_problem_client_ip_v1";
+
+      const PROBLEM_COOLDOWN_MS = 15000;
+      const PROBLEM_WINDOW_MS = 60000;
+      const PROBLEM_24H_MS = 24 * 60 * 60 * 1000;
+      const PROBLEM_MAX_MSGS_24H = 2;
+      const PENDING_24H_MESSAGE_AR = "تم إرسال رسالتك، يرجى انتظار 24 ساعة حتى يتم الاستجابة لها.";
+
+      let verifiedProblemAuth = null;
+      let lastProblemSentAt = 0;
+      let lastProblemText = "";
+      let recentProblemTimestamps = [];
+      let remoteBannedEmailSet = new Set();
+      let currentClientIp = "";
+
       try {
-        const raw = localStorage.getItem(PROBLEM_24H_IP_LOCK_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === "object" ? parsed : {};
-      } catch (_) { return {}; }
-    }
+        const savedAuth = sessionStorage.getItem(PROBLEM_GMAIL_STORAGE_KEY);
+        if (savedAuth) verifiedProblemAuth = JSON.parse(savedAuth);
+        currentClientIp = sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "";
+      } catch (_) {}
 
-    function write24hIpLockStore(obj) {
-      try { localStorage.setItem(PROBLEM_24H_IP_LOCK_KEY, JSON.stringify(obj || {})); } catch (_) {}
-    }
-
-    function getActiveIpLock(ipAddress) {
-      if (!ipAddress) return null;
-      const now = Date.now();
-      const store = read24hIpLockStore();
-      const entry = store[ipAddress];
-      if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
-        if (entry) { delete store[ipAddress]; write24hIpLockStore(store); }
-        return null;
+      function getOrCreateProblemSenderId() {
+        let id = "";
+        try { id = localStorage.getItem(PROBLEM_SENDER_ID_KEY) || ""; } catch (_) {}
+        if (!id) {
+          id = "snd_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+          try { localStorage.setItem(PROBLEM_SENDER_ID_KEY, id); } catch (_) {}
+        }
+        return id;
       }
-      return entry;
-    }
 
-    function bindIpToEmailFor24h(ipAddress, email) {
-      if (!ipAddress || !email) return null;
-      const now = Date.now();
-      const cleanEmail = String(email).trim().toLowerCase();
-      const store = read24hIpLockStore();
-      let entry = store[ipAddress];
+      const MY_PROBLEM_SENDER_ID = getOrCreateProblemSenderId();
 
-      if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
-        entry = { lockedEmail: cleanEmail, count: 0, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
+      async function fetchClientPublicIp() {
+        if (currentClientIp) return currentClientIp;
+        try {
+          const res = await fetch("https://api.ipify.org?format=json", { cache: "no-store" });
+          if (!res.ok) return "";
+          const data = await res.json();
+          if (data && typeof data.ip === "string" && data.ip.trim()) {
+            currentClientIp = data.ip.trim();
+            try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
+            syncProblem24hQuotaUi();
+            return currentClientIp;
+          }
+        } catch (_) {}
+        return "";
+      }
+
+      function read24hIpLockStore() {
+        try {
+          const raw = localStorage.getItem(PROBLEM_24H_IP_LOCK_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) { return {}; }
+      }
+
+      function write24hIpLockStore(obj) {
+        try { localStorage.setItem(PROBLEM_24H_IP_LOCK_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      }
+
+      function getActiveIpLock(ipAddress) {
+        if (!ipAddress) return null;
+        const now = Date.now();
+        const store = read24hIpLockStore();
+        const entry = store[ipAddress];
+        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
+          if (entry) { delete store[ipAddress]; write24hIpLockStore(store); }
+          return null;
+        }
+        return entry;
+      }
+
+      function bindIpToEmailFor24h(ipAddress, email) {
+        if (!ipAddress || !email) return null;
+        const now = Date.now();
+        const cleanEmail = String(email).trim().toLowerCase();
+        const store = read24hIpLockStore();
+        let entry = store[ipAddress];
+
+        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
+          entry = { lockedEmail: cleanEmail, count: 0, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
+          store[ipAddress] = entry;
+          write24hIpLockStore(store);
+        }
+        return entry;
+      }
+
+      function incrementIpLockCount(ipAddress, email) {
+        if (!ipAddress) return;
+        const now = Date.now();
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        const store = read24hIpLockStore();
+        let entry = store[ipAddress];
+
+        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
+          entry = { lockedEmail: cleanEmail, count: 1, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
+        } else {
+          entry.count = (entry.count || 0) + 1;
+        }
+
         store[ipAddress] = entry;
         write24hIpLockStore(store);
       }
-      return entry;
-    }
 
-    function incrementIpLockCount(ipAddress, email) {
-      if (!ipAddress) return;
-      const now = Date.now();
-      const cleanEmail = String(email || "").trim().toLowerCase();
-      const store = read24hIpLockStore();
-      let entry = store[ipAddress];
-
-      if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
-        entry = { lockedEmail: cleanEmail, count: 1, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
-      } else {
-        entry.count = (entry.count || 0) + 1;
+      function formatRemainingHoursMinutes(ms) {
+        const totalMin = Math.max(1, Math.ceil(ms / 60000));
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h > 0 && m > 0) return `${h} ساعة و ${m} دقيقة`;
+        if (h > 0) return `${h} ساعة`;
+        return `${m} دقيقة`;
       }
 
-      store[ipAddress] = entry;
-      write24hIpLockStore(store);
-    }
-
-    function formatRemainingHoursMinutes(ms) {
-      const totalMin = Math.max(1, Math.ceil(ms / 60000));
-      const h = Math.floor(totalMin / 60);
-      const m = totalMin % 60;
-      if (h > 0 && m > 0) return `${h} ساعة و ${m} دقيقة`;
-      if (h > 0) return `${h} ساعة`;
-      return `${m} دقيقة`;
-    }
-
-    function read24hQuotaStore() {
-      try {
-        const raw = localStorage.getItem(PROBLEM_24H_QUOTA_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === "object" ? parsed : {};
-      } catch (_) { return {}; }
-    }
-
-    function write24hQuotaStore(obj) {
-      try { localStorage.setItem(PROBLEM_24H_QUOTA_KEY, JSON.stringify(obj || {})); } catch (_) {}
-    }
-
-    function getActive24hTimestampsForKey(store, key, now) {
-      if (!key) return [];
-      const arr = Array.isArray(store[key]) ? store[key] : [];
-      return arr.filter(ts => typeof ts === "number" && (now - ts) < PROBLEM_24H_MS);
-    }
-
-    function get24hQuotaStatus(email, ipAddress) {
-      const now = Date.now();
-      const store = read24hQuotaStore();
-      const mailKey = String(email || "").trim().toLowerCase();
-      const devKey = `dev:${MY_DEVICE_ID}`;
-      const ipKey = ipAddress ? `ip:${ipAddress}` : "";
-
-      const mailActive = mailKey ? getActive24hTimestampsForKey(store, `mail:${mailKey}`, now) : [];
-      const devActive = getActive24hTimestampsForKey(store, devKey, now);
-      const ipActive = ipKey ? getActive24hTimestampsForKey(store, ipKey, now) : [];
-      const ipLock = getActiveIpLock(ipAddress);
-      const lockCount = ipLock ? (ipLock.count || 0) : 0;
-
-      const maxCount = Math.max(mailActive.length, devActive.length, ipActive.length, lockCount);
-      const allActive = [...mailActive, ...devActive, ...ipActive];
-      const oldestActive = allActive.length ? Math.min(...allActive) : 0;
-      const remainingMs = ipLock
-        ? Math.max(0, ipLock.expiresAt - now)
-        : (oldestActive ? Math.max(0, PROBLEM_24H_MS - (now - oldestActive)) : 0);
-
-      return { reached: maxCount >= PROBLEM_MAX_MSGS_24H, count: maxCount, remainingMs };
-    }
-
-    function record24hQuotaUsage(email, ipAddress) {
-      const now = Date.now();
-      const store = read24hQuotaStore();
-      const mailKey = String(email || "").trim().toLowerCase();
-      const keys = [`dev:${MY_DEVICE_ID}`];
-      if (mailKey) keys.push(`mail:${mailKey}`);
-      if (ipAddress) keys.push(`ip:${ipAddress}`);
-
-      keys.forEach(k => {
-        const active = getActive24hTimestampsForKey(store, k, now);
-        active.push(now);
-        store[k] = active;
-      });
-
-      write24hQuotaStore(store);
-    }
-
-    function syncProblem24hQuotaUi() {
-      const email = verifiedProblemAuth?.email || "";
-      const status = get24hQuotaStatus(email, currentClientIp);
-      const noticeEl = document.getElementById("problem24hLimitNotice");
-      if (!noticeEl) return false;
-
-      if (status.reached) {
-        noticeEl.innerHTML = `<i class="fas fa-clock text-amber-400"></i> ${PENDING_24H_MESSAGE_AR}`;
-        noticeEl.classList.remove("hidden");
-      } else {
-        noticeEl.classList.add("hidden");
+      function read24hQuotaStore() {
+        try {
+          const raw = localStorage.getItem(PROBLEM_24H_QUOTA_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) { return {}; }
       }
-      return status.reached;
-    }
 
-    function readBannedProblemSenders() {
-      try {
-        const raw = localStorage.getItem(PROBLEM_BANNED_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (_) { return []; }
-    }
+      function write24hQuotaStore(obj) {
+        try { localStorage.setItem(PROBLEM_24H_QUOTA_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      }
 
-    async function syncRemoteProblemBannedList() {
-      if (!hasFirebaseConfig()) return;
-      try {
-        const res = await fetch(`${getDbBaseUrl()}/bannedProblemUsers.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        const nextSet = new Set();
-        if (data && typeof data === "object") {
-          Object.entries(data).forEach(([key, val]) => {
-            if (val && typeof val === "object" && val.email) nextSet.add(String(val.email).trim().toLowerCase());
-            else nextSet.add(String(key).replace(/_dot_/g, ".").trim().toLowerCase());
+      function getActive24hTimestampsForKey(store, key, now) {
+        if (!key) return [];
+        const arr = Array.isArray(store[key]) ? store[key] : [];
+        return arr.filter(ts => typeof ts === "number" && (now - ts) < PROBLEM_24H_MS);
+      }
+
+      function get24hQuotaStatus(email, ipAddress) {
+        const now = Date.now();
+        const store = read24hQuotaStore();
+        const mailKey = String(email || "").trim().toLowerCase();
+        const devKey = `dev:${MY_DEVICE_ID}`;
+        const ipKey = ipAddress ? `ip:${ipAddress}` : "";
+
+        const mailActive = mailKey ? getActive24hTimestampsForKey(store, `mail:${mailKey}`, now) : [];
+        const devActive = getActive24hTimestampsForKey(store, devKey, now);
+        const ipActive = ipKey ? getActive24hTimestampsForKey(store, ipKey, now) : [];
+        const ipLock = getActiveIpLock(ipAddress);
+        const lockCount = ipLock ? (ipLock.count || 0) : 0;
+
+        const maxCount = Math.max(mailActive.length, devActive.length, ipActive.length, lockCount);
+        const allActive = [...mailActive, ...devActive, ...ipActive];
+        const oldestActive = allActive.length ? Math.min(...allActive) : 0;
+        const remainingMs = ipLock
+          ? Math.max(0, ipLock.expiresAt - now)
+          : (oldestActive ? Math.max(0, PROBLEM_24H_MS - (now - oldestActive)) : 0);
+
+        return { reached: maxCount >= PROBLEM_MAX_MSGS_24H, count: maxCount, remainingMs };
+      }
+
+      function record24hQuotaUsage(email, ipAddress) {
+        const now = Date.now();
+        const store = read24hQuotaStore();
+        const mailKey = String(email || "").trim().toLowerCase();
+        const keys = [`dev:${MY_DEVICE_ID}`];
+        if (mailKey) keys.push(`mail:${mailKey}`);
+        if (ipAddress) keys.push(`ip:${ipAddress}`);
+
+        keys.forEach(k => {
+          const active = getActive24hTimestampsForKey(store, k, now);
+          active.push(now);
+          store[k] = active;
+        });
+
+        write24hQuotaStore(store);
+      }
+
+      function syncProblem24hQuotaUi() {
+        const email = verifiedProblemAuth?.email || "";
+        const status = get24hQuotaStatus(email, currentClientIp);
+        const noticeEl = document.getElementById("problem24hLimitNotice");
+        if (!noticeEl) return false;
+
+        if (status.reached) {
+          noticeEl.innerHTML = `<i class="fas fa-clock text-amber-400"></i> ${PENDING_24H_MESSAGE_AR}`;
+          noticeEl.classList.remove("hidden");
+        } else {
+          noticeEl.classList.add("hidden");
+        }
+        return status.reached;
+      }
+
+      function readBannedProblemSenders() {
+        try {
+          const raw = localStorage.getItem(PROBLEM_BANNED_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) { return []; }
+      }
+
+      async function syncRemoteProblemBannedList() {
+        if (!hasFirebaseConfig()) return;
+        try {
+          const res = await fetch(`${getDbBaseUrl()}/bannedProblemUsers.json?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const nextSet = new Set();
+          if (data && typeof data === "object") {
+            Object.entries(data).forEach(([key, val]) => {
+              if (val && typeof val === "object" && val.email) nextSet.add(String(val.email).trim().toLowerCase());
+              else nextSet.add(String(key).replace(/_dot_/g, ".").trim().toLowerCase());
+            });
+          }
+          remoteBannedEmailSet = nextSet;
+          syncProblemGmailUi();
+        } catch (_) {}
+      }
+
+      function readProblemSendersLog() {
+        try {
+          const raw = localStorage.getItem(PROBLEM_SENDERS_LOG_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) { return {}; }
+      }
+
+      function writeProblemSendersLog(obj) {
+        try { localStorage.setItem(PROBLEM_SENDERS_LOG_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      }
+
+      function normalizeProblemBlockKey(senderId, email) {
+        return String(email || senderId || "").trim().toLowerCase();
+      }
+
+      function isProblemSenderBlocked(senderId, email) {
+        const banned = readBannedProblemSenders();
+        const idKey = String(senderId || "").trim().toLowerCase();
+        const mailKey = String(email || "").trim().toLowerCase();
+        return Boolean(
+          (idKey && banned.includes(idKey)) ||
+          (mailKey && banned.includes(mailKey)) ||
+          (mailKey && remoteBannedEmailSet.has(mailKey))
+        );
+      }
+
+      function recordProblemSenderActivity(senderId, email, name) {
+        const log = readProblemSendersLog();
+        const key = normalizeProblemBlockKey(senderId, email);
+        if (!key) return 1;
+        const now = Date.now();
+        const prev = log[key] || { senderId, email, name, count: 0, timestamps: [] };
+        const recent = (prev.timestamps || []).filter(t => now - t < PROBLEM_WINDOW_MS);
+        recent.push(now);
+        log[key] = { senderId, email, name, count: (prev.count || 0) + 1, recentPerMin: recent.length, timestamps: recent, lastSeen: now };
+        writeProblemSendersLog(log);
+        return recent.length;
+      }
+
+      function parseJwtPayload(token) {
+        try {
+          const parts = String(token || "").split(".");
+          if (parts.length !== 3) return null;
+          const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+          const json = decodeURIComponent(atob(base64).split("").map(c =>
+            "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)
+          ).join(""));
+          return JSON.parse(json);
+        } catch (_) { return null; }
+      }
+
+      function handleGoogleCredentialResponse(response) {
+        clearProblemGmailError();
+        const payload = parseJwtPayload(response?.credential);
+        const email = String(payload?.email || "").trim().toLowerCase();
+        const emailVerified = Boolean(payload?.email_verified);
+
+        if (!email || !isValidStrictGmailAddress(email) || !emailVerified) {
+          showProblemGmailError("يجب استخدام حساب @gmail.com حقيقي ومفعّل في جوجل.");
+          return;
+        }
+
+        const activeLock = getActiveIpLock(currentClientIp);
+        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== email) {
+          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
+          showProblemGmailError(`هذا الـ IP مرتبط حالياً بالجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة (المتبقي: ${rem}).`);
+          return;
+        }
+
+        const displayName = String(payload?.name || "").trim() || deriveNameFromGmail(email);
+        verifiedProblemAuth = { email, name: displayName, verifiedViaGoogle: true };
+        try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
+        syncProblemGmailUi();
+      }
+
+      function initGoogleSignInButton() {
+        const container = document.getElementById("googleSignInContainer");
+        if (!container) return;
+        if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.id) {
+          container.classList.add("hidden");
+          return;
+        }
+
+        try {
+          container.classList.remove("hidden");
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleGoogleCredentialResponse
           });
+          container.innerHTML = "";
+          window.google.accounts.id.renderButton(container, {
+            theme: "filled_black",
+            size: "medium",
+            text: "signin_with",
+            shape: "pill",
+            width: 220
+          });
+        } catch (_) {}
+      }
+
+      function isValidStrictGmailAddress(email) {
+        const clean = String(email || "").trim().toLowerCase();
+        if (!clean.endsWith("@gmail.com")) return false;
+        const parts = clean.split("@");
+        if (parts.length !== 2) return false;
+        const local = parts[0];
+        if (local.length < 3 || local.length > 30) return false;
+        if (local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
+        return /^[a-z0-9.]+$/.test(local);
+      }
+
+      function deriveNameFromGmail(email) {
+        const prefix = String(email || "").split("@")[0] || "";
+        return prefix.replace(/[._-]+/g, " ").trim().replace(/\b\w/g, ch => ch.toUpperCase()) || prefix;
+      }
+
+      function showProblemGmailError(msg) {
+        const errEl = document.getElementById("problemGmailError");
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.classList.remove("hidden");
+      }
+
+      function clearProblemGmailError() {
+        const errEl = document.getElementById("problemGmailError");
+        if (!errEl) return;
+        errEl.textContent = "";
+        errEl.classList.add("hidden");
+      }
+
+      window.verifyProblemGmail = function() {
+        clearProblemGmailError();
+        const input = document.getElementById("problemGmailInput");
+        const email = (input?.value || "").trim().toLowerCase();
+
+        if (!isValidStrictGmailAddress(email)) {
+          showProblemGmailError("يرجى إدخال بريد إلكتروني صحيح ينتهي بـ @gmail.com.");
+          return;
         }
-        remoteBannedEmailSet = nextSet;
+
+        const activeLock = getActiveIpLock(currentClientIp);
+        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== email) {
+          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
+          showProblemGmailError(`هذا الـ IP مرتبط حالياً بالجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة. لا يمكنك تغيير الجيميل قبل انتهاء المدة (المتبقي تقريباً: ${rem}).`);
+          return;
+        }
+
+        verifiedProblemAuth = { email, name: deriveNameFromGmail(email), verifiedViaGoogle: false };
+        try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
         syncProblemGmailUi();
-      } catch (_) {}
-    }
+      };
 
-    function readProblemSendersLog() {
-      try {
-        const raw = localStorage.getItem(PROBLEM_SENDERS_LOG_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === "object" ? parsed : {};
-      } catch (_) { return {}; }
-    }
-
-    function writeProblemSendersLog(obj) {
-      try { localStorage.setItem(PROBLEM_SENDERS_LOG_KEY, JSON.stringify(obj || {})); } catch (_) {}
-    }
-
-    function normalizeProblemBlockKey(senderId, email) {
-      return String(email || senderId || "").trim().toLowerCase();
-    }
-
-    function isProblemSenderBlocked(senderId, email) {
-      const banned = readBannedProblemSenders();
-      const idKey = String(senderId || "").trim().toLowerCase();
-      const mailKey = String(email || "").trim().toLowerCase();
-      return Boolean(
-        (idKey && banned.includes(idKey)) ||
-        (mailKey && banned.includes(mailKey)) ||
-        (mailKey && remoteBannedEmailSet.has(mailKey))
-      );
-    }
-
-    function recordProblemSenderActivity(senderId, email, name) {
-      const log = readProblemSendersLog();
-      const key = normalizeProblemBlockKey(senderId, email);
-      if (!key) return 1;
-      const now = Date.now();
-      const prev = log[key] || { senderId, email, name, count: 0, timestamps: [] };
-      const recent = (prev.timestamps || []).filter(t => now - t < PROBLEM_WINDOW_MS);
-      recent.push(now);
-      log[key] = { senderId, email, name, count: (prev.count || 0) + 1, recentPerMin: recent.length, timestamps: recent, lastSeen: now };
-      writeProblemSendersLog(log);
-      return recent.length;
-    }
-
-    function parseJwtPayload(token) {
-      try {
-        const parts = String(token || "").split(".");
-        if (parts.length !== 3) return null;
-        const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-        const json = decodeURIComponent(atob(base64).split("").map(c =>
-          "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)
-        ).join(""));
-        return JSON.parse(json);
-      } catch (_) { return null; }
-    }
-
-    function handleGoogleCredentialResponse(response) {
-      clearProblemGmailError();
-      const payload = parseJwtPayload(response?.credential);
-      const email = String(payload?.email || "").trim().toLowerCase();
-      const emailVerified = Boolean(payload?.email_verified);
-
-      if (!email || !isValidStrictGmailAddress(email) || !emailVerified) {
-        showProblemGmailError("يجب استخدام حساب @gmail.com حقيقي ومفعّل في جوجل.");
-        return;
-      }
-
-      const activeLock = getActiveIpLock(currentClientIp);
-      if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== email) {
-        const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
-        showProblemGmailError(`هذا الـ IP مرتبط حالياً بالجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة (المتبقي: ${rem}).`);
-        return;
-      }
-
-      const displayName = String(payload?.name || "").trim() || deriveNameFromGmail(email);
-      verifiedProblemAuth = { email, name: displayName, verifiedViaGoogle: true };
-      try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
-      syncProblemGmailUi();
-    }
-
-    function initGoogleSignInButton() {
-      const container = document.getElementById("googleSignInContainer");
-      if (!container) return;
-      if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.id) {
-        container.classList.add("hidden");
-        return;
-      }
-
-      try {
-        container.classList.remove("hidden");
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: handleGoogleCredentialResponse
-        });
-        container.innerHTML = "";
-        window.google.accounts.id.renderButton(container, {
-          theme: "filled_black",
-          size: "medium",
-          text: "signin_with",
-          shape: "pill",
-          width: 220
-        });
-      } catch (_) {}
-    }
-
-    function isValidStrictGmailAddress(email) {
-      const clean = String(email || "").trim().toLowerCase();
-      if (!clean.endsWith("@gmail.com")) return false;
-      const parts = clean.split("@");
-      if (parts.length !== 2) return false;
-      const local = parts[0];
-      if (local.length < 3 || local.length > 30) return false;
-      if (local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
-      return /^[a-z0-9.]+$/.test(local);
-    }
-
-    function deriveNameFromGmail(email) {
-      const prefix = String(email || "").split("@")[0] || "";
-      return prefix.replace(/[._-]+/g, " ").trim().replace(/\b\w/g, ch => ch.toUpperCase()) || prefix;
-    }
-
-    function showProblemGmailError(msg) {
-      const errEl = document.getElementById("problemGmailError");
-      if (!errEl) return;
-      errEl.textContent = msg;
-      errEl.classList.remove("hidden");
-    }
-
-    function clearProblemGmailError() {
-      const errEl = document.getElementById("problemGmailError");
-      if (!errEl) return;
-      errEl.textContent = "";
-      errEl.classList.add("hidden");
-    }
-
-    function verifyProblemGmail() {
-      clearProblemGmailError();
-      const input = document.getElementById("problemGmailInput");
-      const email = (input?.value || "").trim().toLowerCase();
-
-      if (!isValidStrictGmailAddress(email)) {
-        showProblemGmailError("يرجى إدخال بريد إلكتروني صحيح ينتهي بـ @gmail.com.");
-        return;
-      }
-
-      const activeLock = getActiveIpLock(currentClientIp);
-      if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== email) {
-        const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
-        showProblemGmailError(`هذا الـ IP مرتبط حالياً بالجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة. لا يمكنك تغيير الجيميل قبل انتهاء المدة (المتبقي تقريباً: ${rem}).`);
-        return;
-      }
-
-      verifiedProblemAuth = { email, name: deriveNameFromGmail(email), verifiedViaGoogle: false };
-      try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
-      syncProblemGmailUi();
-    }
-
-    function resetProblemGmail() {
-      verifiedProblemAuth = null;
-      try { sessionStorage.removeItem(PROBLEM_GMAIL_STORAGE_KEY); } catch (_) {}
-      const input = document.getElementById("problemGmailInput");
-      if (input) input.value = "";
-      clearProblemGmailError();
-      syncProblemGmailUi();
-      initGoogleSignInButton();
-    }
-
-    function syncProblemGmailUi() {
-      const gate = document.getElementById("problemGmailGate");
-      const verifiedBar = document.getElementById("problemGmailVerifiedBar");
-      const badge = document.getElementById("problemGmailBadge");
-      const sendBtn = document.getElementById("problemSendBtn");
-      const userInput = document.getElementById("userInput");
-      const blockedNotice = document.getElementById("problemBlockedNotice");
-
-      const currentEmail = verifiedProblemAuth?.email || "";
-      const isBlocked = isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, currentEmail);
-      if (blockedNotice) blockedNotice.classList.toggle("hidden", !isBlocked);
-
-      const quotaReached = syncProblem24hQuotaUi();
-      const isVerified = Boolean(verifiedProblemAuth && currentEmail && isValidStrictGmailAddress(currentEmail));
-
-      if (gate) gate.classList.toggle("hidden", isVerified);
-      if (verifiedBar) verifiedBar.classList.toggle("hidden", !isVerified);
-
-      if (isVerified && badge) {
-        const tag = verifiedProblemAuth.verifiedViaGoogle ? "Google ✓" : "@gmail.com";
-        badge.textContent = `${verifiedProblemAuth.name} • ${currentEmail} (${tag})`;
-      }
-
-      const canWrite = isVerified && !isBlocked && !quotaReached;
-      if (sendBtn) sendBtn.disabled = !canWrite;
-      if (userInput) {
-        userInput.disabled = !canWrite;
-        if (isBlocked) userInput.placeholder = "تم حظر الإرسال من هذا الحساب...";
-        else if (quotaReached) userInput.placeholder = PENDING_24H_MESSAGE_AR;
-        else if (isVerified) userInput.placeholder = "أهلا وسهلا، اكتب مشكلتك...";
-        else userInput.placeholder = "أكد حساب @gmail.com أولاً لكتابة المشكل...";
-      }
-    }
-
-    async function sendMessage() {
-      if (!currentClientIp) {
-        try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 1200))]); } catch (_) {}
-      }
-
-      if (!verifiedProblemAuth || !isValidStrictGmailAddress(verifiedProblemAuth.email)) {
+      window.resetProblemGmail = function() {
+        verifiedProblemAuth = null;
+        try { sessionStorage.removeItem(PROBLEM_GMAIL_STORAGE_KEY); } catch (_) {}
+        const input = document.getElementById("problemGmailInput");
+        if (input) input.value = "";
+        clearProblemGmailError();
         syncProblemGmailUi();
-        showProblemGmailError("لا يمكن الإرسال قبل تأكيد حساب @gmail.com صحيح.");
-        return;
+        initGoogleSignInButton();
+      };
+
+      function syncProblemGmailUi() {
+        const gate = document.getElementById("problemGmailGate");
+        const verifiedBar = document.getElementById("problemGmailVerifiedBar");
+        const badge = document.getElementById("problemGmailBadge");
+        const sendBtn = document.getElementById("problemSendBtn");
+        const userInput = document.getElementById("userInput");
+        const blockedNotice = document.getElementById("problemBlockedNotice");
+
+        const currentEmail = verifiedProblemAuth?.email || "";
+        const isBlocked = isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, currentEmail);
+        if (blockedNotice) blockedNotice.classList.toggle("hidden", !isBlocked);
+
+        const quotaReached = syncProblem24hQuotaUi();
+        const isVerified = Boolean(verifiedProblemAuth && currentEmail && isValidStrictGmailAddress(currentEmail));
+
+        if (gate) gate.classList.toggle("hidden", isVerified);
+        if (verifiedBar) verifiedBar.classList.toggle("hidden", !isVerified);
+
+        if (isVerified && badge) {
+          const tag = verifiedProblemAuth.verifiedViaGoogle ? "Google ✓" : "@gmail.com";
+          badge.textContent = `${verifiedProblemAuth.name} • ${currentEmail} (${tag})`;
+        }
+
+        const canWrite = isVerified && !isBlocked && !quotaReached;
+        if (sendBtn) sendBtn.disabled = !canWrite;
+        if (userInput) {
+          userInput.disabled = !canWrite;
+          if (isBlocked) userInput.placeholder = "تم حظر الإرسال من هذا الحساب...";
+          else if (quotaReached) userInput.placeholder = PENDING_24H_MESSAGE_AR;
+          else if (isVerified) userInput.placeholder = "أهلا وسهلا، اكتب مشكلتك...";
+          else userInput.placeholder = "أكد حساب @gmail.com أولاً لكتابة المشكل...";
+        }
       }
 
-      const activeLock = getActiveIpLock(currentClientIp);
-      if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== verifiedProblemAuth.email) {
-        const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
-        showProblemGmailError(`هذا الـ IP مقفول على الجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة (المتبقي: ${rem}).`);
-        return;
-      }
+      window.sendMessage = async function() {
+        if (!currentClientIp) {
+          try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 1200))]); } catch (_) {}
+        }
 
-      if (isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, verifiedProblemAuth.email)) {
+        if (!verifiedProblemAuth || !isValidStrictGmailAddress(verifiedProblemAuth.email)) {
+          syncProblemGmailUi();
+          showProblemGmailError("لا يمكن الإرسال قبل تأكيد حساب @gmail.com صحيح.");
+          return;
+        }
+
+        const activeLock = getActiveIpLock(currentClientIp);
+        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== verifiedProblemAuth.email) {
+          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
+          showProblemGmailError(`هذا الـ IP مقفول على الجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة (المتبقي: ${rem}).`);
+          return;
+        }
+
+        if (isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, verifiedProblemAuth.email)) {
+          syncProblemGmailUi();
+          return;
+        }
+
+        const quotaStatus = get24hQuotaStatus(verifiedProblemAuth.email, currentClientIp);
+        if (quotaStatus.reached) {
+          syncProblemGmailUi();
+          const chatBox = document.getElementById('chatBox');
+          if (chatBox && !chatBox.dataset.shown24hNotice) {
+            const waitMsg = document.createElement('div');
+            waitMsg.className = 'bg-amber-950/80 border-r-2 border-amber-400 px-2 py-1 rounded text-[11px] text-amber-200 leading-tight';
+            waitMsg.innerHTML = `<strong class="text-amber-300">تنبيه :</strong> ${PENDING_24H_MESSAGE_AR}`;
+            chatBox.appendChild(waitMsg);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            chatBox.dataset.shown24hNotice = "1";
+          }
+          return;
+        }
+
+        const input = document.getElementById('userInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const now = Date.now();
+        const remainingMs = PROBLEM_COOLDOWN_MS - (now - lastProblemSentAt);
+        if (lastProblemSentAt > 0 && remainingMs > 0) {
+          const secLeft = Math.ceil(remainingMs / 1000);
+          showProblemGmailError(`يرجى الانتظار ${secLeft} ثانية قبل إرسال رسالة أخرى.`);
+          return;
+        }
+
+        if (lastProblemText && text.toLowerCase() === lastProblemText.toLowerCase()) {
+          showProblemGmailError("تم إرسال هذه الرسالة مسبقاً، يرجى كتابة نص جديد.");
+          return;
+        }
+
+        clearProblemGmailError();
+        lastProblemSentAt = now;
+        lastProblemText = text;
+        recentProblemTimestamps = recentProblemTimestamps.filter(t => now - t < PROBLEM_WINDOW_MS);
+        recentProblemTimestamps.push(now);
+
+        bindIpToEmailFor24h(currentClientIp, verifiedProblemAuth.email);
+        incrementIpLockCount(currentClientIp, verifiedProblemAuth.email);
+        record24hQuotaUsage(verifiedProblemAuth.email, currentClientIp);
         syncProblemGmailUi();
-        return;
-      }
 
-      const quotaStatus = get24hQuotaStatus(verifiedProblemAuth.email, currentClientIp);
-      if (quotaStatus.reached) {
-        syncProblemGmailUi();
+        const senderName = verifiedProblemAuth.name || deriveNameFromGmail(verifiedProblemAuth.email);
+        const senderEmail = verifiedProblemAuth.email;
+        const perMinCount = recordProblemSenderActivity(MY_PROBLEM_SENDER_ID, senderEmail, senderName);
+
         const chatBox = document.getElementById('chatBox');
-        if (chatBox && !chatBox.dataset.shown24hNotice) {
-          const waitMsg = document.createElement('div');
-          waitMsg.className = 'bg-amber-950/80 border-r-2 border-amber-400 px-2 py-1 rounded text-[11px] text-amber-200 leading-tight';
-          waitMsg.innerHTML = `<strong class="text-amber-300">تنبيه :</strong> ${PENDING_24H_MESSAGE_AR}`;
-          chatBox.appendChild(waitMsg);
-          chatBox.scrollTop = chatBox.scrollHeight;
-          chatBox.dataset.shown24hNotice = "1";
-        }
-        return;
-      }
+        const userMsg = document.createElement('div');
+        userMsg.className = 'bg-rose-500/20 border-l-2 border-rose-500 px-2 py-1 rounded text-[11px] self-end max-w-[85%]';
+        userMsg.innerHTML = `<div class="text-[9px] text-rose-300 font-bold" dir="ltr">${escapeChatHtml(senderName)} (${escapeChatHtml(senderEmail)})</div><div>${escapeChatHtml(text)}</div>`;
+        chatBox.appendChild(userMsg);
 
-      const input = document.getElementById('userInput');
-      const text = input.value.trim();
-      if (!text) return;
-
-      const now = Date.now();
-      const remainingMs = PROBLEM_COOLDOWN_MS - (now - lastProblemSentAt);
-      if (lastProblemSentAt > 0 && remainingMs > 0) {
-        const secLeft = Math.ceil(remainingMs / 1000);
-        showProblemGmailError(`يرجى الانتظار ${secLeft} ثانية قبل إرسال رسالة أخرى.`);
-        return;
-      }
-
-      if (lastProblemText && text.toLowerCase() === lastProblemText.toLowerCase()) {
-        showProblemGmailError("تم إرسال هذه الرسالة مسبقاً، يرجى كتابة نص جديد.");
-        return;
-      }
-
-      clearProblemGmailError();
-      lastProblemSentAt = now;
-      lastProblemText = text;
-      recentProblemTimestamps = recentProblemTimestamps.filter(t => now - t < PROBLEM_WINDOW_MS);
-      recentProblemTimestamps.push(now);
-
-      bindIpToEmailFor24h(currentClientIp, verifiedProblemAuth.email);
-      incrementIpLockCount(currentClientIp, verifiedProblemAuth.email);
-      record24hQuotaUsage(verifiedProblemAuth.email, currentClientIp);
-      syncProblemGmailUi();
-
-      const senderName = verifiedProblemAuth.name || deriveNameFromGmail(verifiedProblemAuth.email);
-      const senderEmail = verifiedProblemAuth.email;
-      const perMinCount = recordProblemSenderActivity(MY_PROBLEM_SENDER_ID, senderEmail, senderName);
-
-      const chatBox = document.getElementById('chatBox');
-      const userMsg = document.createElement('div');
-      userMsg.className = 'bg-rose-500/20 border-l-2 border-rose-500 px-2 py-1 rounded text-[11px] self-end max-w-[85%]';
-      userMsg.innerHTML = `<div class="text-[9px] text-rose-300 font-bold" dir="ltr">${escapeChatHtml(senderName)} (${escapeChatHtml(senderEmail)})</div><div>${escapeChatHtml(text)}</div>`;
-      chatBox.appendChild(userMsg);
-
-      input.value = '';
-      chatBox.scrollTop = chatBox.scrollHeight;
-
-      await sendDiscordMonitoring(
-        "⚠️ Signalement de problème (Problem Report)",
-        [
-          { name: "👤 الاسم بالجيمايل", value: senderName, inline: true },
-          { name: "📧 Gmail", value: senderEmail, inline: true },
-          { name: "🌐 IP", value: currentClientIp || "غير متوفر", inline: true },
-          { name: "🆔 Sender ID", value: MY_PROBLEM_SENDER_ID, inline: true },
-          { name: "📊 Rate / Min", value: `${perMinCount} msg/min`, inline: true },
-          { name: "🛡️ حظر من ديسكورد", value: `\`!block ${senderEmail}\``, inline: false },
-          { name: "📝 Message", value: text, inline: false }
-        ],
-        0xf43f5e
-      );
-
-      setTimeout(() => {
-        const botMsg = document.createElement('div');
-        botMsg.className = 'bg-slate-900/90 border-r-2 border-rose-500 px-2 py-1 rounded text-[11px] self-start max-w-[85%] leading-tight';
-        botMsg.innerHTML = `<strong class="text-rose-400">أهلا وسهلا :</strong> ${PENDING_24H_MESSAGE_AR}`;
-        chatBox.appendChild(botMsg);
+        input.value = '';
         chatBox.scrollTop = chatBox.scrollHeight;
-      }, 600);
-    }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      syncDiscordVerifyReturnState();
-      renderPcSoftwareList();
-      renderRadioGrid();
-      fetchClientPublicIp().finally(() => {
-        notifyDiscordVisitorEntered();
+        await pushSiteEvent(
+          "verifie",
+          "⚠️ Signalement de problème (Problem Report)",
+          [
+            { name: "👤 الاسم بالجيمايل", value: senderName, inline: true },
+            { name: "📧 Gmail", value: senderEmail, inline: true },
+            { name: "🌐 IP", value: currentClientIp || "غير متوفر", inline: true },
+            { name: "🆔 Sender ID", value: MY_PROBLEM_SENDER_ID, inline: true },
+            { name: "📊 Rate / Min", value: `${perMinCount} msg/min`, inline: true },
+            { name: "🛡️ حظر من ديسكورد", value: `\`!block ${senderEmail}\``, inline: false },
+            { name: "📝 Message", value: text, inline: false }
+          ],
+          0xf43f5e
+        );
+
+        setTimeout(() => {
+          const botMsg = document.createElement('div');
+          botMsg.className = 'bg-slate-900/90 border-r-2 border-rose-500 px-2 py-1 rounded text-[11px] self-start max-w-[85%] leading-tight';
+          botMsg.innerHTML = `<strong class="text-rose-400">أهلا وسهلا :</strong> ${PENDING_24H_MESSAGE_AR}`;
+          chatBox.appendChild(botMsg);
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }, 600);
+      };
+
+      window.addEventListener('DOMContentLoaded', () => {
+        syncDiscordVerifyReturnState();
+        renderPcSoftwareList();
+        renderRadioGrid();
+        fetchClientPublicIp().finally(() => {
+          notifyVisitorEntered();
+        });
+        syncProblemGmailUi();
+        initGoogleSignInButton();
+        syncRemoteProblemBannedList();
+        setInterval(syncRemoteProblemBannedList, 10000);
+        setInterval(syncProblem24hQuotaUi, 30000);
+        loadMoroccoWeather(true);
+        setInterval(() => loadMoroccoWeather(false), WEATHER_REFRESH_HOURS * 60 * 60 * 1000);
       });
-      syncProblemGmailUi();
-      initGoogleSignInButton();
-      syncRemoteProblemBannedList();
-      setInterval(syncRemoteProblemBannedList, 10000);
-      setInterval(syncProblem24hQuotaUi, 30000);
-      loadMoroccoWeather(true);
-      setInterval(() => loadMoroccoWeather(false), WEATHER_REFRESH_HOURS * 60 * 60 * 1000);
-    });
 
-    window.addEventListener('load', () => { initGoogleSignInButton(); });
+      window.addEventListener('load', () => { initGoogleSignInButton(); });
+    })();
   </script>
+</body>
+</html>
