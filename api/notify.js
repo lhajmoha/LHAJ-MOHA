@@ -95,18 +95,38 @@ export default async function handler(req, res) {
     ]
   };
 
-  const embeds = Array.isArray(body.embeds) && body.embeds.length
+  const rawEmbeds = Array.isArray(body.embeds) && body.embeds.length
     ? body.embeds
     : [defaultEmbed];
+
+  // Sanitize embeds so Discord never rejects the request due to invalid field lengths or types
+  const embeds = rawEmbeds.slice(0, 5).map((emb) => {
+    const safeFields = Array.isArray(emb?.fields)
+      ? emb.fields.slice(0, 20).map((f) => ({
+          name: String(f?.name || "Info").slice(0, 250),
+          value: String(f?.value || "—").slice(0, 1000) || "—",
+          inline: Boolean(f?.inline)
+        }))
+      : [];
+
+    return {
+      title: String(emb?.title || "🔔 زائر جديد دخل للسيت").slice(0, 250),
+      color: typeof emb?.color === "number" ? emb.color : 3447003,
+      fields: safeFields,
+      timestamp: emb?.timestamp || new Date().toISOString()
+    };
+  });
+
+  const safeContent = typeof body.content === "string" && body.content.trim()
+    ? body.content.trim().slice(0, 1950)
+    : undefined;
 
   try {
     const discordRes = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        content: typeof body.content === "string" && body.content.trim()
-          ? body.content.trim().slice(0, 1950)
-          : undefined,
+        content: safeContent,
         embeds
       })
     });
@@ -116,7 +136,7 @@ export default async function handler(req, res) {
       return res.status(502).json({
         error: "Discord failed",
         status: discordRes.status,
-        details: errText.slice(0, 200)
+        details: errText.slice(0, 300)
       });
     }
 
