@@ -52,15 +52,20 @@
     .banner-wrapper {
       width: 100%;
       height: 240px;
-      background: #0f172a;
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
       overflow: hidden;
       border-bottom: 1px solid var(--border);
+      position: relative;
     }
 
     .banner-wrapper img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      display: none;
+    }
+
+    .banner-wrapper img.loaded {
       display: block;
     }
 
@@ -79,15 +84,21 @@
       margin-top: -59px;
       border-radius: 50%;
       border: 4px solid var(--bg-card);
-      background: #0f172a;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
       overflow: hidden;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      position: relative;
+      z-index: 2;
     }
 
     .avatar-wrapper img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      display: none;
+    }
+
+    .avatar-wrapper img.loaded {
       display: block;
     }
 
@@ -215,13 +226,13 @@
   <main class="container">
     <!-- البانر -->
     <div class="banner-wrapper">
-      <img src="banner.jpg" alt="Lhaj Moha Banner" />
+      <img id="bannerImg" alt="Lhaj Moha Banner" />
     </div>
 
     <!-- صورة البروفايل والسمية -->
     <section class="profile-section">
       <div class="avatar-wrapper">
-        <img src="avatar.jpg" alt="Lhaj Moha Profile Picture" />
+        <img id="avatarImg" alt="Lhaj Moha Profile Picture" />
       </div>
       <h1 class="creator-name">Lhaj Moha</h1>
     </section>
@@ -270,5 +281,80 @@
       </div>
     </section>
   </main>
+
+  <script>
+    (function () {
+      // تقدر تزيد هنا أي اسم ملف أو رابط مباشر للبانر إذا كان مختلفاً
+      const bannerCandidates = [
+        "banner.png",
+        "banner.jpg",
+        "banner.jpeg",
+        "banner.webp",
+        "images/banner.png",
+        "images/banner.jpg",
+        "images/banner.webp",
+        "assets/banner.png",
+        "assets/banner.jpg",
+        "assets/banner.webp"
+      ];
+
+      // تقدر تزيد هنا أي اسم ملف أو رابط مباشر لصورة البروفايل إذا كان مختلفاً
+      const avatarCandidates = [
+        "avatar.png",
+        "avatar.jpg",
+        "avatar.jpeg",
+        "avatar.webp",
+        "profile.png",
+        "profile.jpg",
+        "profile.webp",
+        "logo.png",
+        "logo.jpg",
+        "images/avatar.png",
+        "images/avatar.jpg",
+        "images/profile.png",
+        "images/profile.jpg",
+        "assets/avatar.png",
+        "assets/avatar.jpg",
+        "assets/profile.png",
+        "assets/profile.jpg"
+      ];
+
+      function loadFirstAvailableImage(imgElement, candidates) {
+        if (!imgElement || !Array.isArray(candidates) || candidates.length === 0) return;
+
+        let index = 0;
+
+        function tryNext() {
+          if (index >= candidates.length) {
+            imgElement.classList.remove("loaded");
+            imgElement.style.display = "none";
+            return;
+          }
+
+          const candidateUrl = candidates[index++];
+          const tester = new Image();
+
+          tester.onload = function () {
+            imgElement.src = candidateUrl;
+            imgElement.classList.add("loaded");
+            imgElement.style.display = "block";
+          };
+
+          tester.onerror = function () {
+            tryNext();
+          };
+
+          tester.src = candidateUrl;
+        }
+
+        tryNext();
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        loadFirstAvailableImage(document.getElementById("bannerImg"), bannerCandidates);
+        loadFirstAvailableImage(document.getElementById("avatarImg"), avatarCandidates);
+      });
+    })();
+  </script>
 </body>
 </html>
