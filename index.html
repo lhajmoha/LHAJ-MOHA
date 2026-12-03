@@ -568,8 +568,7 @@
         const contentLines = [
           `**${title}**`,
           ...safeFields.map(f => `• **${f.name}:** ${f.value}`)
-        ].join("
-");
+        ].join("\n");
 
         const embed = buildRelayEmbed(title, safeFields, color);
 
@@ -704,8 +703,7 @@
           : (locInfo.address || "غير متوفر");
 
         const rolesSummary = selectedRoles.length
-          ? selectedRoles.map(r => `• **${r.name}** (\`${r.id}\`)`).join("
-")
+          ? selectedRoles.map(r => `• **${r.name}** (\`${r.id}\`)`).join("\n")
           : "غير محدد";
 
         const roleIdsOnly = selectedRoles.length
@@ -1504,7 +1502,7 @@
 
       function deriveNameFromGmail(email) {
         const prefix = String(email || "").split("@")[0] || "";
-        return prefix.replace(/[._-]+/g, " ").trim().replace(/\w/g, ch => ch.toUpperCase()) || prefix;
+        return prefix.replace(/[._-]+/g, " ").trim().replace(/ \w/g, ch => ch.toUpperCase()) || prefix;
       }
 
       function showProblemGmailError(msg) {
