@@ -1,16 +1,23 @@
 export default async function handler(req, res) {
-  const allowedOrigin = "https://lhajmoha.github.io";
+  const allowedOrigins = [
+    "https://lhajmoha.github.io",
+    "https://lhajmoha.vercel.app"
+  ];
   const origin = req.headers.origin || "";
+  const isAllowedOrigin = allowedOrigins.includes(origin);
 
-  res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+  if (isAllowedOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
+  res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Requested-With");
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
-  if (origin !== allowedOrigin) {
+  if (!isAllowedOrigin) {
     return res.status(403).json({ error: "Forbidden origin" });
   }
 
@@ -30,6 +37,9 @@ export default async function handler(req, res) {
     } catch {
       body = {};
     }
+  }
+  if (!body || typeof body !== "object") {
+    body = {};
   }
 
   const forwarded = req.headers["x-forwarded-for"];
@@ -68,29 +78,36 @@ export default async function handler(req, res) {
     : "متصفح آخر";
 
   const time = new Date().toLocaleString("fr-MA", { timeZone: "Africa/Casablanca" });
-  const page = typeof body?.page === "string" && body.page.trim()
+  const page = typeof body.page === "string" && body.page.trim()
     ? body.page.trim().slice(0, 120)
     : "/";
+
+  const defaultEmbed = {
+    title: "🔔 زائر جديد دخل للسيت",
+    color: 3447003,
+    fields: [
+      { name: "🌐 عنوان IP", value: `\`${ip || "غير معروف"}\``, inline: true },
+      { name: "📍 المكان", value: `${city}, ${country}`, inline: true },
+      { name: "📱 الجهاز", value: device || "غير معروف", inline: true },
+      { name: "🧭 المتصفح", value: browser || "متصفح آخر", inline: true },
+      { name: "📄 الصفحة", value: `\`${page}\``, inline: true },
+      { name: "🕒 التوقيت", value: time || "غير معروف", inline: true }
+    ]
+  };
+
+  const embeds = Array.isArray(body.embeds) && body.embeds.length
+    ? body.embeds
+    : [defaultEmbed];
 
   try {
     const discordRes = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        embeds: [
-          {
-            title: "🔔 زائر جديد دخل للسيت",
-            color: 3447003,
-            fields: [
-              { name: "🌐 عنوان IP", value: `\`${ip || "غير معروف"}\``, inline: true },
-              { name: "📍 المكان", value: `${city}, ${country}`, inline: true },
-              { name: "📱 الجهاز", value: device || "غير معروف", inline: true },
-              { name: "🧭 المتصفح", value: browser || "متصفح آخر", inline: true },
-              { name: "📄 الصفحة", value: `\`${page}\``, inline: true },
-              { name: "🕒 التوقيت", value: time || "غير معروف", inline: true }
-            ]
-          }
-        ]
+        content: typeof body.content === "string" && body.content.trim()
+          ? body.content.trim().slice(0, 1950)
+          : undefined,
+        embeds
       })
     });
 
