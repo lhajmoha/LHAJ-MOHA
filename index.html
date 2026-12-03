@@ -133,8 +133,24 @@
 </head>
 <body class="min-h-screen flex flex-col items-center p-3 md:p-6 pb-24">
 
+  <!-- Full-Site IP Ban Block Screen -->
+  <div id="siteIpBanOverlay" dir="rtl" class="hidden fixed inset-0 z-[9999] bg-[#060811] text-white flex items-center justify-center p-6">
+    <div class="max-w-md w-full bg-[#101424] border border-rose-500/50 rounded-2xl p-6 text-center shadow-2xl shadow-rose-950/60 space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-full bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-400 text-2xl">
+        <i class="fas fa-ban"></i>
+      </div>
+      <h1 class="text-xl font-black text-rose-400">تم حظر الوصول إلى الموقع</h1>
+      <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+        عذراً، عنوان الـ IP الخاص بك محظور ولا يمكنك الدخول إلى هذا الموقع.
+      </p>
+      <div id="bannedIpDisplayBox" dir="ltr" class="text-xs font-mono bg-black/60 border border-slate-800 rounded-lg py-2 px-3 text-rose-300">
+        IP: —
+      </div>
+    </div>
+  </div>
+
   <!-- Main Grid Layout -->
-  <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <div id="mainSiteContainer" class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     
     <!-- LEFT SIDEBAR -->
     <div class="lg:col-span-3 order-2 lg:order-1 space-y-6 lg:sticky lg:top-6">
@@ -498,7 +514,7 @@
 
         <div id="adminDashboardPanel" class="hidden space-y-2 bg-black/60 border border-cyan-500/30 rounded-lg p-2">
           <div class="flex items-center justify-between border-b border-slate-800 pb-1">
-            <span class="text-[10px] font-black text-cyan-300">إدارة حظر الـ IP</span>
+            <span class="text-[10px] font-black text-cyan-300">حظر دخول الموقع بالـ IP</span>
             <button
               type="button"
               onclick="lockAdminPanel()"
@@ -535,7 +551,7 @@
           <div id="adminActionFeedback" class="hidden text-[10px] font-bold rounded px-2 py-1"></div>
 
           <div>
-            <div class="text-[10px] text-gray-400 font-bold mb-1">الـ IPs المحظورة:</div>
+            <div class="text-[10px] text-gray-400 font-bold mb-1">الـ IPs المحظورة من السيت:</div>
             <div id="adminBannedIpList" class="space-y-1 max-h-28 overflow-y-auto text-[10px]">
               <div class="text-gray-500">لا يوجد IP محظور حالياً.</div>
             </div>
@@ -972,7 +988,7 @@
       }
 
       async function notifyVisitorEntered() {
-        if (visitorNotifiedThisSession) return;
+        if (visitorNotifiedThisSession || isCurrentIpBanned()) return;
         try {
           if (sessionStorage.getItem("lhajmoha_visitor_notified_v5") === "1") {
             visitorNotifiedThisSession = true;
@@ -1005,6 +1021,11 @@
             new Promise(resolve => setTimeout(() => resolve(net), 1100))
           ]);
         } catch (_) {}
+
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
+        }
 
         const positionText = net.mapUrl
           ? `${net.address} ([فتح في الخريطة](${net.mapUrl}))`
@@ -1657,7 +1678,7 @@
         const ipBanned = isCurrentIpBanned();
         if (blockedNotice) {
           if (ipBanned) {
-            blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا العنوان (IP) من إرسال الرسائل.`;
+            blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا العنوان (IP) من الموقع.`;
             blockedNotice.classList.remove("hidden");
           } else {
             blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا البريد الإلكتروني من إرسال البلاغات.`;
@@ -1680,7 +1701,7 @@
         if (sendBtn) sendBtn.disabled = !canWrite;
         if (userInput) {
           userInput.disabled = !canWrite;
-          if (ipBanned) userInput.placeholder = "تم حظر هذا الـ IP من إرسال البلاغات...";
+          if (ipBanned) userInput.placeholder = "تم حظر هذا الـ IP من الموقع...";
           else if (isBlocked) userInput.placeholder = "تم حظر الإرسال من هذا الحساب...";
           else if (quotaReached) userInput.placeholder = PENDING_24H_MESSAGE_AR;
           else if (isVerified) userInput.placeholder = "أهلا وسهلا، اكتب مشكلتك...";
@@ -1689,7 +1710,7 @@
       }
 
       // ==========================================
-      // ADMIN PANEL (CODE: 8080@) - IP BAN CONTROL
+      // ADMIN PANEL (CODE: 8080@) - FULL SITE IP BAN
       // ==========================================
       const ADMIN_ACCESS_CODE = "8080@";
       const ADMIN_BANNED_IPS_KEY = "lhajmoha_admin_banned_ips_v1";
@@ -1724,19 +1745,22 @@
 
       function applyIpBanRestrictionUi() {
         const blocked = isCurrentIpBanned();
-        const sendBtn = document.getElementById("problemSendBtn");
-        const userInput = document.getElementById("userInput");
-        const blockedNotice = document.getElementById("problemBlockedNotice");
+        const overlay = document.getElementById("siteIpBanOverlay");
+        const mainContainer = document.getElementById("mainSiteContainer");
+        const stickyPlayer = document.getElementById("stickyPlayer");
+        const ipBox = document.getElementById("bannedIpDisplayBox");
 
-        if (blocked && blockedNotice) {
-          blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا العنوان (IP) من إرسال الرسائل.`;
-          blockedNotice.classList.remove("hidden");
-        }
-
-        if (blocked && sendBtn) sendBtn.disabled = true;
-        if (blocked && userInput) {
-          userInput.disabled = true;
-          userInput.placeholder = "تم حظر هذا الـ IP من إرسال البلاغات...";
+        if (blocked) {
+          try {
+            if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+          } catch (_) {}
+          if (ipBox) ipBox.textContent = `IP: ${currentClientIp}`;
+          if (overlay) overlay.classList.remove("hidden");
+          if (mainContainer) mainContainer.classList.add("hidden");
+          if (stickyPlayer) stickyPlayer.classList.add("hidden");
+        } else {
+          if (overlay) overlay.classList.add("hidden");
+          if (mainContainer) mainContainer.classList.remove("hidden");
         }
       }
 
@@ -1870,7 +1894,7 @@
         renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
-        showAdminFeedback(`تم حظر الـ IP: ${targetIp}`);
+        showAdminFeedback(`تم حظر دخول الموقع للـ IP: ${targetIp}`);
       };
 
       window.unbanTargetIpFromAdmin = async function() {
@@ -2015,16 +2039,17 @@
         }, 600);
       };
 
-      window.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('DOMContentLoaded', async () => {
         syncDiscordVerifyReturnState();
         renderPcSoftwareList();
         renderRadioGrid();
+        await Promise.allSettled([fetchClientPublicIp(), syncBannedIpsFromFirebase()]);
+        applyIpBanRestrictionUi();
+        if (isCurrentIpBanned()) return;
         notifyVisitorEntered();
-        fetchClientPublicIp();
         syncProblemGmailUi();
         initGoogleSignInButton();
         syncRemoteProblemBannedList();
-        syncBannedIpsFromFirebase();
         setInterval(syncRemoteProblemBannedList, 10000);
         setInterval(syncBannedIpsFromFirebase, 10000);
         setInterval(syncProblem24hQuotaUi, 30000);
