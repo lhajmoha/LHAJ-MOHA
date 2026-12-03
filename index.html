@@ -455,6 +455,94 @@
         </div>
       </div>
 
+      <!-- ADMIN PANEL (CODE: 8080@) -->
+      <div id="adminAccessBox" dir="rtl" class="bg-cyber-card/90 border border-slate-800 hover:border-cyan-500/40 rounded-xl p-2.5 backdrop-blur-md shadow-lg text-right space-y-2">
+        <div class="flex items-center justify-between">
+          <button
+            type="button"
+            onclick="toggleAdminLoginPrompt()"
+            class="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5 cursor-pointer"
+          >
+            <i class="fas fa-user-shield text-xs"></i>
+            <span>أدمين</span>
+          </button>
+          <span id="adminSessionBadge" class="hidden text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
+            مفعل
+          </span>
+        </div>
+
+        <div id="adminCodePrompt" class="hidden space-y-1.5 bg-black/50 border border-slate-800 rounded-lg p-2">
+          <label for="adminPasscodeInput" class="block text-[10px] text-gray-300 font-bold">
+            أدخل كود الأدمين:
+          </label>
+          <div class="flex gap-1.5" dir="ltr">
+            <input
+              type="password"
+              id="adminPasscodeInput"
+              placeholder="Code..."
+              onkeydown="if(event.key==='Enter') unlockAdminPanel()"
+              class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white focus:outline-none focus:border-cyan-400"
+            >
+            <button
+              type="button"
+              onclick="unlockAdminPanel()"
+              class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-2.5 py-1 rounded text-[10px] font-black cursor-pointer"
+            >
+              دخول
+            </button>
+          </div>
+          <div id="adminCodeError" class="hidden text-[10px] text-rose-400 font-bold">
+            الكود غير صحيح.
+          </div>
+        </div>
+
+        <div id="adminDashboardPanel" class="hidden space-y-2 bg-black/60 border border-cyan-500/30 rounded-lg p-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+            <span class="text-[10px] font-black text-cyan-300">إدارة حظر الـ IP</span>
+            <button
+              type="button"
+              onclick="lockAdminPanel()"
+              class="text-[10px] text-rose-400 hover:underline font-bold cursor-pointer"
+            >
+              خروج
+            </button>
+          </div>
+
+          <div class="flex gap-1.5" dir="ltr">
+            <input
+              type="text"
+              id="adminTargetIpInput"
+              placeholder="IP (مثال: 192.168.1.10)"
+              onkeydown="if(event.key==='Enter') banTargetIpFromAdmin()"
+              class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-rose-400"
+            >
+            <button
+              type="button"
+              onclick="banTargetIpFromAdmin()"
+              class="bg-rose-600 hover:bg-rose-500 text-white px-2 py-1 rounded text-[10px] font-bold cursor-pointer"
+            >
+              Ban
+            </button>
+            <button
+              type="button"
+              onclick="unbanTargetIpFromAdmin()"
+              class="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded text-[10px] font-bold cursor-pointer"
+            >
+              Unban
+            </button>
+          </div>
+
+          <div id="adminActionFeedback" class="hidden text-[10px] font-bold rounded px-2 py-1"></div>
+
+          <div>
+            <div class="text-[10px] text-gray-400 font-bold mb-1">الـ IPs المحظورة:</div>
+            <div id="adminBannedIpList" class="space-y-1 max-h-28 overflow-y-auto text-[10px]">
+              <div class="text-gray-500">لا يوجد IP محظور حالياً.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- LHAJ MOHA MEDIC ACADEMY CARD -->
       <div class="medic-gta-card border border-rose-500/40 hover:border-cyan-400/70 rounded-2xl p-3.5 backdrop-blur-md transition">
         <div class="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800/90">
@@ -858,6 +946,7 @@
               if (data.ip && !currentClientIp) {
                 currentClientIp = String(data.ip).trim();
                 try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
+                applyIpBanRestrictionUi();
               }
               cachedIpLocationInfo = {
                 ip: data.ip || currentClientIp || "غير متوفر",
@@ -1209,7 +1298,10 @@
       const MY_PROBLEM_SENDER_ID = getOrCreateProblemSenderId();
 
       async function fetchClientPublicIp() {
-        if (currentClientIp) return currentClientIp;
+        if (currentClientIp) {
+          applyIpBanRestrictionUi();
+          return currentClientIp;
+        }
         try {
           const res = await fetchWithTimeout("https://api.ipify.org?format=json", { cache: "no-store" }, 1200);
           if (!res.ok) return "";
@@ -1218,6 +1310,7 @@
             currentClientIp = data.ip.trim();
             try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
             syncProblem24hQuotaUi();
+            applyIpBanRestrictionUi();
             return currentClientIp;
           }
         } catch (_) {}
@@ -1561,7 +1654,16 @@
 
         const currentEmail = verifiedProblemAuth?.email || "";
         const isBlocked = isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, currentEmail);
-        if (blockedNotice) blockedNotice.classList.toggle("hidden", !isBlocked);
+        const ipBanned = isCurrentIpBanned();
+        if (blockedNotice) {
+          if (ipBanned) {
+            blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا العنوان (IP) من إرسال الرسائل.`;
+            blockedNotice.classList.remove("hidden");
+          } else {
+            blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا البريد الإلكتروني من إرسال البلاغات.`;
+            blockedNotice.classList.toggle("hidden", !isBlocked);
+          }
+        }
 
         const quotaReached = syncProblem24hQuotaUi();
         const isVerified = Boolean(verifiedProblemAuth && currentEmail && isValidStrictGmailAddress(currentEmail));
@@ -1574,20 +1676,245 @@
           badge.textContent = `${verifiedProblemAuth.name} • ${currentEmail} (${tag})`;
         }
 
-        const canWrite = isVerified && !isBlocked && !quotaReached;
+        const canWrite = isVerified && !isBlocked && !ipBanned && !quotaReached;
         if (sendBtn) sendBtn.disabled = !canWrite;
         if (userInput) {
           userInput.disabled = !canWrite;
-          if (isBlocked) userInput.placeholder = "تم حظر الإرسال من هذا الحساب...";
+          if (ipBanned) userInput.placeholder = "تم حظر هذا الـ IP من إرسال البلاغات...";
+          else if (isBlocked) userInput.placeholder = "تم حظر الإرسال من هذا الحساب...";
           else if (quotaReached) userInput.placeholder = PENDING_24H_MESSAGE_AR;
           else if (isVerified) userInput.placeholder = "أهلا وسهلا، اكتب مشكلتك...";
           else userInput.placeholder = "أكد حساب @gmail.com أولاً لكتابة المشكل...";
         }
       }
 
+      // ==========================================
+      // ADMIN PANEL (CODE: 8080@) - IP BAN CONTROL
+      // ==========================================
+      const ADMIN_ACCESS_CODE = "8080@";
+      const ADMIN_BANNED_IPS_KEY = "lhajmoha_admin_banned_ips_v1";
+      let isAdminUnlocked = false;
+      let bannedIpSet = new Set();
+
+      function encodeFirebaseIpKey(ip) {
+        return String(ip || "").trim().toLowerCase().replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
+      }
+
+      function readLocalBannedIps() {
+        try {
+          const raw = localStorage.getItem(ADMIN_BANNED_IPS_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function writeLocalBannedIps(list) {
+        try {
+          localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(Array.from(new Set(list))));
+        } catch (_) {}
+      }
+
+      function isCurrentIpBanned() {
+        const ip = String(currentClientIp || "").trim();
+        if (!ip) return false;
+        return bannedIpSet.has(ip) || readLocalBannedIps().includes(ip);
+      }
+
+      function applyIpBanRestrictionUi() {
+        const blocked = isCurrentIpBanned();
+        const sendBtn = document.getElementById("problemSendBtn");
+        const userInput = document.getElementById("userInput");
+        const blockedNotice = document.getElementById("problemBlockedNotice");
+
+        if (blocked && blockedNotice) {
+          blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا العنوان (IP) من إرسال الرسائل.`;
+          blockedNotice.classList.remove("hidden");
+        }
+
+        if (blocked && sendBtn) sendBtn.disabled = true;
+        if (blocked && userInput) {
+          userInput.disabled = true;
+          userInput.placeholder = "تم حظر هذا الـ IP من إرسال البلاغات...";
+        }
+      }
+
+      function renderAdminBannedIpList() {
+        const listEl = document.getElementById("adminBannedIpList");
+        if (!listEl) return;
+
+        const allIps = Array.from(new Set([...bannedIpSet, ...readLocalBannedIps()])).filter(Boolean);
+        if (!allIps.length) {
+          listEl.innerHTML = `<div class="text-gray-500">لا يوجد IP محظور حالياً.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = allIps.map(ip => `
+          <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded px-2 py-1" dir="ltr">
+            <span class="text-rose-300 font-mono truncate">${escapeChatHtml(ip)}</span>
+            <button
+              type="button"
+              onclick="quickUnbanIp('${escapeChatHtml(ip)}')"
+              class="text-[9px] bg-slate-800 hover:bg-slate-700 text-cyan-300 px-1.5 py-0.5 rounded font-bold cursor-pointer"
+            >
+              فك
+            </button>
+          </div>
+        `).join("");
+      }
+
+      async function syncBannedIpsFromFirebase() {
+        const localList = readLocalBannedIps();
+        const nextSet = new Set(localList);
+
+        if (hasFirebaseConfig()) {
+          try {
+            const res = await fetch(`${getDbBaseUrl()}/bannedProblemIps.json?t=${Date.now()}`, { cache: "no-store" });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && typeof data === "object") {
+                Object.entries(data).forEach(([k, v]) => {
+                  const ipVal = (v && typeof v === "object" && v.ip)
+                    ? String(v.ip).trim()
+                    : String(k).replace(/_dot_/g, ".").trim();
+                  if (ipVal) nextSet.add(ipVal);
+                });
+              }
+            }
+          } catch (_) {}
+        }
+
+        bannedIpSet = nextSet;
+        renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
+      }
+
+      function showAdminFeedback(msg, isError = false) {
+        const el = document.getElementById("adminActionFeedback");
+        if (!el) return;
+        el.textContent = msg;
+        el.className = `text-[10px] font-bold rounded px-2 py-1 ${
+          isError
+            ? "bg-rose-950/80 border border-rose-500/40 text-rose-300"
+            : "bg-emerald-950/80 border border-emerald-500/40 text-emerald-300"
+        }`;
+        el.classList.remove("hidden");
+      }
+
+      window.toggleAdminLoginPrompt = function() {
+        if (isAdminUnlocked) return;
+        const promptEl = document.getElementById("adminCodePrompt");
+        const errEl = document.getElementById("adminCodeError");
+        if (errEl) errEl.classList.add("hidden");
+        if (promptEl) {
+          promptEl.classList.toggle("hidden");
+          const input = document.getElementById("adminPasscodeInput");
+          if (input && !promptEl.classList.contains("hidden")) {
+            input.value = "";
+            input.focus();
+          }
+        }
+      };
+
+      window.unlockAdminPanel = function() {
+        const input = document.getElementById("adminPasscodeInput");
+        const errEl = document.getElementById("adminCodeError");
+        const code = String(input?.value || "").trim();
+
+        if (code !== ADMIN_ACCESS_CODE) {
+          if (errEl) errEl.classList.remove("hidden");
+          return;
+        }
+
+        isAdminUnlocked = true;
+        if (errEl) errEl.classList.add("hidden");
+        document.getElementById("adminCodePrompt")?.classList.add("hidden");
+        document.getElementById("adminDashboardPanel")?.classList.remove("hidden");
+        document.getElementById("adminSessionBadge")?.classList.remove("hidden");
+        renderAdminBannedIpList();
+      };
+
+      window.lockAdminPanel = function() {
+        isAdminUnlocked = false;
+        document.getElementById("adminDashboardPanel")?.classList.add("hidden");
+        document.getElementById("adminSessionBadge")?.classList.add("hidden");
+      };
+
+      window.banTargetIpFromAdmin = async function() {
+        if (!isAdminUnlocked) return;
+        const input = document.getElementById("adminTargetIpInput");
+        const targetIp = String(input?.value || "").trim();
+        if (!targetIp) {
+          showAdminFeedback("أدخل عنوان IP أولاً.", true);
+          return;
+        }
+
+        const updated = Array.from(new Set([...readLocalBannedIps(), targetIp]));
+        writeLocalBannedIps(updated);
+        bannedIpSet.add(targetIp);
+
+        if (hasFirebaseConfig()) {
+          try {
+            const key = encodeFirebaseIpKey(targetIp);
+            await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ip: targetIp, bannedAt: Date.now(), by: "admin_panel" })
+            }, 4500);
+          } catch (_) {}
+        }
+
+        if (input) input.value = "";
+        renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
+        showAdminFeedback(`تم حظر الـ IP: ${targetIp}`);
+      };
+
+      window.unbanTargetIpFromAdmin = async function() {
+        if (!isAdminUnlocked) return;
+        const input = document.getElementById("adminTargetIpInput");
+        const targetIp = String(input?.value || "").trim();
+        if (!targetIp) {
+          showAdminFeedback("أدخل عنوان IP لفك الحظر.", true);
+          return;
+        }
+        await window.quickUnbanIp(targetIp);
+        if (input) input.value = "";
+      };
+
+      window.quickUnbanIp = async function(targetIp) {
+        if (!isAdminUnlocked || !targetIp) return;
+        const filtered = readLocalBannedIps().filter(x => x !== targetIp);
+        writeLocalBannedIps(filtered);
+        bannedIpSet.delete(targetIp);
+
+        if (hasFirebaseConfig()) {
+          try {
+            const key = encodeFirebaseIpKey(targetIp);
+            await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
+              method: "DELETE"
+            }, 4500);
+          } catch (_) {}
+        }
+
+        renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
+        showAdminFeedback(`تم فك الحظر عن: ${targetIp}`);
+      };
+
       window.sendMessage = async function() {
         if (!currentClientIp) {
           try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 900))]); } catch (_) {}
+        }
+
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          syncProblemGmailUi();
+          return;
         }
 
         if (!verifiedProblemAuth || !isValidStrictGmailAddress(verifiedProblemAuth.email)) {
@@ -1697,7 +2024,9 @@
         syncProblemGmailUi();
         initGoogleSignInButton();
         syncRemoteProblemBannedList();
+        syncBannedIpsFromFirebase();
         setInterval(syncRemoteProblemBannedList, 10000);
+        setInterval(syncBannedIpsFromFirebase, 10000);
         setInterval(syncProblem24hQuotaUi, 30000);
         loadMoroccoWeather(true);
         setInterval(() => loadMoroccoWeather(false), WEATHER_REFRESH_HOURS * 60 * 60 * 1000);
