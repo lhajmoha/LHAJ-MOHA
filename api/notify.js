@@ -60,7 +60,6 @@ export default async function handler(req, res) {
   }
 
   const country = countryRaw ? String(countryRaw) : "غير معروفة";
-
   const ua = String(req.headers["user-agent"] || "");
   const isMobile = /Mobile|Android|iPhone|iPad/i.test(ua);
 
@@ -99,18 +98,20 @@ export default async function handler(req, res) {
     ? body.embeds
     : [defaultEmbed];
 
-  // Sanitize embeds so Discord never rejects the request due to invalid field lengths or types
   const embeds = rawEmbeds.slice(0, 5).map((emb) => {
     const safeFields = Array.isArray(emb?.fields)
-      ? emb.fields.slice(0, 20).map((f) => ({
-          name: String(f?.name || "Info").slice(0, 250),
-          value: String(f?.value || "—").slice(0, 1000) || "—",
-          inline: Boolean(f?.inline)
-        }))
+      ? emb.fields.slice(0, 20).map((f) => {
+          const cleanVal = String(f?.value ?? "—").trim();
+          return {
+            name: String(f?.name || "Info").trim().slice(0, 250) || "Info",
+            value: (cleanVal || "—").slice(0, 1000),
+            inline: Boolean(f?.inline)
+          };
+        })
       : [];
 
     return {
-      title: String(emb?.title || "🔔 زائر جديد دخل للسيت").slice(0, 250),
+      title: String(emb?.title || "🔔 زائر جديد دخل للسيت").trim().slice(0, 250) || "🔔 زائر جديد دخل للسيت",
       color: typeof emb?.color === "number" ? emb.color : 3447003,
       fields: safeFields,
       timestamp: emb?.timestamp || new Date().toISOString()
@@ -118,7 +119,7 @@ export default async function handler(req, res) {
   });
 
   const safeContent = typeof body.content === "string" && body.content.trim()
-    ? body.content.trim().slice(0, 1950)
+    ? body.content.trim().slice(0, 1900)
     : undefined;
 
   try {
