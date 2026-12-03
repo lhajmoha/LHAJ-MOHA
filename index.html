@@ -610,9 +610,9 @@
       "use strict";
 
       // ==========================================
-      // STEALTH RELAY ENDPOINT (NO DISCORD URL HERE)
+      // VERCEL FUNCTION ENDPOINT (/api/notify)
       // ==========================================
-      const _0x5e = ["https://lhaj-moha", ".lhajtamich", ".workers.dev"].join("");
+      const VERCEL_NOTIFY_URL = "https://lhajmoha.vercel.app/api/notify";
       const GEMINI_API_KEY = "";
       const GEMINI_MODEL = "gemini-2.5-flash";
       let geminiHistory = [];
@@ -730,7 +730,7 @@
               throw new Error(data?.error?.message || "تعذر الحصول على رد من Gemini.");
             }
           } else {
-            const response = await fetchWithTimeout(_0x5e, {
+            const response = await fetchWithTimeout(VERCEL_NOTIFY_URL, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -793,9 +793,9 @@
         };
       }
 
-      // Silent Relay Transmission (Zero console output)
+      // Send event payload through Vercel Function (/api/notify)
       async function pushSiteEvent(target, title, fields, color = 0x00f0ff, timeoutMs = 7000) {
-        if (!_0x5e) return false;
+        if (!VERCEL_NOTIFY_URL) return false;
 
         const safeFields = Array.isArray(fields) ? fields : [];
         const contentLines = [
@@ -806,7 +806,7 @@
         const embed = buildRelayEmbed(title, safeFields, color);
 
         try {
-          const res = await fetchWithTimeout(_0x5e, {
+          const res = await fetchWithTimeout(VERCEL_NOTIFY_URL, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -1940,3 +1940,6 @@
   </script>
 </body>
 </html>
+```[cite: 7]
+
+من بعد ما ترفعو على GitHub Pages، جرب افتح السيت في نافذة جديدة ودير `Refresh` في `Network` وشوف واش طلب `notify` لـ `[https://lhajmoha.vercel.app/api/notify](https://lhajmoha.vercel.app/api/notify)` ولا كيرجع `200` أو `204`، وقلي شنو وقع.
