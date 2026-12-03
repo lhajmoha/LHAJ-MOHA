@@ -6,25 +6,54 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  if (req.method === "OPTIONS") return res.status(200).end();
-  if (origin !== allowedOrigin) return res.status(403).json({ error: "Forbidden origin" });
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
 
-  const webhookUrl = process.env.DISCORD_WEBHOOK_URL || process.env.SITE_RELAY;
-  if (!webhookUrl) return res.status(500).json({ error: "Webhook missing" });
+  if (origin !== allowedOrigin) {
+    return res.status(403).json({ error: "Forbidden origin" });
+  }
+
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const webhookUrl = (process.env.DISCORD_WEBHOOK_URL || process.env.SITE_RELAY || "").trim();
+  if (!webhookUrl) {
+    return res.status(500).json({ error: "Webhook missing" });
+  }
 
   let body = req.body;
   if (typeof body === "string") {
-    try { body = JSON.parse(body); } catch { body = {}; }
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = {};
+    }
   }
 
   const forwarded = req.headers["x-forwarded-for"];
-  const ip = forwarded ? forwarded.split(",")[0].trim() : (req.socket?.remoteAddress || "غير معروف");
-  const city = req.headers["x-vercel-ip-city"] ? decodeURIComponent(req.headers["x-vercel-ip-city"]) : "غير معروفة";
-  const country = req.headers["x-vercel-ip-country"] || "غير معروفة";
+  const ip = forwarded
+    ? String(forwarded).split(",")[0].trim()
+    : (req.socket?.remoteAddress || "غير معروف");
 
-  const ua = req.headers["user-agent"] || "";
+  const cityRaw = req.headers["x-vercel-ip-city"];
+  const countryRaw = req.headers["x-vercel-ip-country"];
+
+  let city = "غير معروفة";
+  if (cityRaw) {
+    try {
+      city = decodeURIComponent(String(cityRaw));
+    } catch {
+      city = String(cityRaw);
+    }
+  }
+
+  const country = countryRaw ? String(countryRaw) : "غير معروفة";
+
+  const ua = String(req.headers["user-agent"] || "");
   const isMobile = /Mobile|Android|iPhone|iPad/i.test(ua);
+
   const device = /iPhone/i.test(ua) ? "iPhone"
     : /iPad/i.test(ua) ? "iPad"
     : /Android/i.test(ua) ? "Android"
@@ -39,31 +68,46 @@ export default async function handler(req, res) {
     : "متصفح آخر";
 
   const time = new Date().toLocaleString("fr-MA", { timeZone: "Africa/Casablanca" });
-  const page = typeof body?.page === "string" ? body.page.slice(0, 120) : "/";
+  const page = typeof body?.page === "string" && body.page.trim()
+    ? body.page.trim().slice(0, 120)
+    : "/";
 
   try {
     const discordRes = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        embeds: [{
-          title: "🔔 زائر جديد دخل للسيت",
-          color: 3447003,
-          fields: [
-            { name: "🌐 عنوان IP", value: `\`${ip}\``, inline: true },
-            { name: "📍 المكان", value: `${city}, ${country}`, inline: true },
-            { name: "📱 الجهاز", value: device, inline: true },
-            { name: "🧭 المتصفح", value: browser, inline: true },
-            { name: "📄 الصفحة", value: `\`${page}\``, inline: true },
-            { name: "🕒 التوقيت", value: time, inline: true }
-          ]
-        }]
-      }),
+        embeds: [
+          {
+            title: "🔔 زائر جديد دخل للسيت",
+            color: 3447003,
+            fields: [
+              { name: "🌐 عنوان IP", value: `\`${ip || "غير معروف"}\``, inline: true },
+              { name: "📍 المكان", value: `${city}, ${country}`, inline: true },
+              { name: "📱 الجهاز", value: device || "غير معروف", inline: true },
+              { name: "🧭 المتصفح", value: browser || "متصفح آخر", inline: true },
+              { name: "📄 الصفحة", value: `\`${page}\``, inline: true },
+              { name: "🕒 التوقيت", value: time || "غير معروف", inline: true }
+            ]
+          }
+        ]
+      })
     });
 
-    if (!discordRes.ok) return res.status(502).json({ error: "Discord failed" });
+    if (!discordRes.ok) {
+      const errText = await discordRes.text().catch(() => "");
+      return res.status(502).json({
+        error: "Discord failed",
+        status: discordRes.status,
+        details: errText.slice(0, 200)
+      });
+    }
+
     return res.status(200).json({ ok: true });
-  } catch {
-    return res.status(500).json({ error: "Server error" });
+  } catch (err) {
+    return res.status(500).json({
+      error: "Server error",
+      message: err?.message || "Unknown error"
+    });
   }
 }
