@@ -584,6 +584,23 @@
             </button>
           </div>
 
+          <div class="flex gap-1.5" dir="ltr">
+            <input
+              type="text"
+              id="adminCooldownIpInput"
+              placeholder="IP لفك قفل الساعة..."
+              onkeydown="if(event.key==='Enter') clear1hCooldownForIpFromAdmin()"
+              class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-amber-400"
+            >
+            <button
+              type="button"
+              onclick="clear1hCooldownForIpFromAdmin()"
+              class="bg-amber-600 hover:bg-amber-500 text-slate-950 px-2 py-1 rounded text-[10px] font-black cursor-pointer"
+            >
+              Clear 1h
+            </button>
+          </div>
+
           <div id="adminActionFeedback" class="hidden text-[10px] font-bold rounded px-2 py-1"></div>
 
           <div>
@@ -2288,6 +2305,39 @@
         if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin() || !targetIp) return;
         await permanentlyUnbanIp(targetIp);
         showAdminFeedback(`تم فك الحظر عن: ${targetIp}`);
+      };
+
+      window.clear1hCooldownForIpFromAdmin = async function() {
+        if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
+        const input = document.getElementById("adminCooldownIpInput");
+        const targetIp = String(input?.value || "").trim();
+        if (!targetIp) {
+          showAdminFeedback("أدخل عنوان IP لفك قفل الساعة.", true);
+          return;
+        }
+
+        const store = read1hIpLockStore();
+        if (store[targetIp]) {
+          delete store[targetIp];
+          write1hIpLockStore(store);
+        }
+
+        if (remoteIpCooldownMap[targetIp]) {
+          delete remoteIpCooldownMap[targetIp];
+        }
+
+        if (hasFirebaseConfig()) {
+          const encodedKey = encodeIpCooldownKey(targetIp);
+          await Promise.allSettled([
+            fetchWithTimeout(`${getDbBaseUrl()}/problemIpCooldowns/${encodedKey}.json`, { method: "DELETE" }, 4500),
+            fetchWithTimeout(`${getDbBaseUrl()}/problemIpCooldowns/${encodeURIComponent(targetIp)}.json`, { method: "DELETE" }, 4500)
+          ]);
+        }
+
+        if (input) input.value = "";
+        syncProblem1hCooldownUi();
+        syncProblemGmailUi();
+        showAdminFeedback(`تم فك قفل الساعة عن الـ IP: ${targetIp}`);
       };
 
       window.sendMessage = async function() {
