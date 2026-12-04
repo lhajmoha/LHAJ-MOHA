@@ -471,8 +471,8 @@
         </div>
       </div>
 
-      <!-- ADMIN PANEL (CODE: 8080@) -->
-      <div id="adminAccessBox" dir="rtl" class="bg-cyber-card/90 border border-slate-800 hover:border-cyan-500/40 rounded-xl p-2.5 backdrop-blur-md shadow-lg text-right space-y-2">
+      <!-- ADMIN PANEL (CODE: 8080@ - ALLOWED IPS ONLY) -->
+      <div id="adminAccessBox" dir="rtl" class="hidden bg-cyber-card/90 border border-slate-800 hover:border-cyan-500/40 rounded-xl p-2.5 backdrop-blur-md shadow-lg text-right space-y-2">
         <div class="flex items-center justify-between">
           <button
             type="button"
@@ -682,14 +682,40 @@
       "use strict";
 
       // ==========================================
-      // PERMANENTLY ALLOWED IPs (NEVER BAN)
+      // ALLOWED ADMIN IPS (2 IPS ONLY) & PERMANENT ALLOWLIST
       // ==========================================
+      const ADMIN_ALLOWED_IPS = new Set([
+        "105.190.131.217",
+        "160.176.70.84"
+      ]);
+
       const PERMANENTLY_ALLOWED_IPS = new Set([
-        "105.190.131.217"
+        "105.190.131.217",
+        "160.176.70.84"
       ]);
 
       function isPermanentlyAllowedIp(ip) {
         return PERMANENTLY_ALLOWED_IPS.has(String(ip || "").trim());
+      }
+
+      function isCurrentIpAllowedForAdmin() {
+        const ip = String(currentClientIp || "").trim();
+        return Boolean(ip && ADMIN_ALLOWED_IPS.has(ip));
+      }
+
+      function syncAdminAccessByIp() {
+        const adminBox = document.getElementById("adminAccessBox");
+        const allowed = isCurrentIpAllowedForAdmin();
+
+        if (adminBox) {
+          adminBox.classList.toggle("hidden", !allowed);
+        }
+
+        if (!allowed && typeof lockAdminPanel === "function") {
+          lockAdminPanel();
+          const promptEl = document.getElementById("adminCodePrompt");
+          if (promptEl) promptEl.classList.add("hidden");
+        }
       }
 
       // ==========================================
@@ -1096,6 +1122,7 @@
               if (data.ip && !currentClientIp) {
                 currentClientIp = String(data.ip).trim();
                 try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
+                syncAdminAccessByIp();
                 applyIpBanRestrictionUi();
               }
               cachedIpLocationInfo = {
@@ -1538,6 +1565,7 @@
 
       async function fetchClientPublicIp() {
         if (currentClientIp) {
+          syncAdminAccessByIp();
           applyIpBanRestrictionUi();
           return currentClientIp;
         }
@@ -1548,6 +1576,7 @@
           if (data && typeof data.ip === "string" && data.ip.trim()) {
             currentClientIp = data.ip.trim();
             try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
+            syncAdminAccessByIp();
             syncProblem24hQuotaUi();
             applyIpBanRestrictionUi();
             return currentClientIp;
@@ -2134,6 +2163,10 @@
       }
 
       window.toggleAdminLoginPrompt = function() {
+        if (!isCurrentIpAllowedForAdmin()) {
+          syncAdminAccessByIp();
+          return;
+        }
         if (isAdminUnlocked) return;
         const promptEl = document.getElementById("adminCodePrompt");
         const errEl = document.getElementById("adminCodeError");
@@ -2153,8 +2186,20 @@
         const errEl = document.getElementById("adminCodeError");
         const code = String(input?.value || "").trim();
 
+        if (!isCurrentIpAllowedForAdmin()) {
+          syncAdminAccessByIp();
+          if (errEl) {
+            errEl.textContent = "الدخول مسموح فقط من الآي بي المحددين.";
+            errEl.classList.remove("hidden");
+          }
+          return;
+        }
+
         if (code !== ADMIN_ACCESS_CODE) {
-          if (errEl) errEl.classList.remove("hidden");
+          if (errEl) {
+            errEl.textContent = "الكود غير صحيح.";
+            errEl.classList.remove("hidden");
+          }
           return;
         }
 
@@ -2177,7 +2222,7 @@
       };
 
       window.banLatestVisitorIpFromAdmin = async function() {
-        if (!isAdminUnlocked) return;
+        if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
         const targetIp = String(latestVisitor?.ip || "").trim();
         if (!targetIp) {
           showAdminFeedback("لا يوجد زائر مسجل حالياً.", true);
@@ -2194,7 +2239,7 @@
       };
 
       window.banLatestReporterIpFromAdmin = async function() {
-        if (!isAdminUnlocked) return;
+        if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
         const targetIp = String(latestProblemReporter?.ip || "").trim();
         if (!targetIp) {
           showAdminFeedback("لا يوجد مرسل بلاغ مسجل حالياً.", true);
@@ -2211,7 +2256,7 @@
       };
 
       window.banTargetIpFromAdmin = async function() {
-        if (!isAdminUnlocked) return;
+        if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
         const input = document.getElementById("adminTargetIpInput");
         const targetIp = String(input?.value || "").trim();
         if (!targetIp) {
@@ -2231,7 +2276,7 @@
       };
 
       window.unbanTargetIpFromAdmin = async function() {
-        if (!isAdminUnlocked) return;
+        if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
         const input = document.getElementById("adminTargetIpInput");
         const targetIp = String(input?.value || "").trim();
         if (!targetIp) {
@@ -2243,7 +2288,7 @@
       };
 
       window.quickUnbanIp = async function(targetIp) {
-        if (!isAdminUnlocked || !targetIp) return;
+        if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin() || !targetIp) return;
         await permanentlyUnbanIp(targetIp);
         showAdminFeedback(`تم فك الحظر عن: ${targetIp}`);
       };
@@ -2362,13 +2407,16 @@
         syncDiscordVerifyReturnState();
         renderPcSoftwareList();
         renderRadioGrid();
+        syncAdminAccessByIp();
         await Promise.allSettled([
           permanentlyUnbanIp("105.190.131.217"),
+          permanentlyUnbanIp("160.176.70.84"),
           fetchClientPublicIp(),
           syncBannedIpsFromFirebase(),
           syncLatestVisitorFromFirebase(),
           syncLatestProblemReporterFromFirebase()
         ]);
+        syncAdminAccessByIp();
         renderLatestVisitorUi();
         renderLatestReporterUi();
         applyIpBanRestrictionUi();
