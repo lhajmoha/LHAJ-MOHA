@@ -682,6 +682,17 @@
       "use strict";
 
       // ==========================================
+      // PERMANENTLY ALLOWED IPs (NEVER BAN)
+      // ==========================================
+      const PERMANENTLY_ALLOWED_IPS = new Set([
+        "105.190.131.217"
+      ]);
+
+      function isPermanentlyAllowedIp(ip) {
+        return PERMANENTLY_ALLOWED_IPS.has(String(ip || "").trim());
+      }
+
+      // ==========================================
       // VERCEL FUNCTION ENDPOINT (/api/notify)
       // ==========================================
       const VERCEL_NOTIFY_ENDPOINT = "https://lhajmoha.vercel.app/api/notify";
@@ -971,7 +982,7 @@
         }
 
         if (banBtn) {
-          banBtn.disabled = !ip || isCurrentIpValueBanned(ip);
+          banBtn.disabled = !ip || isPermanentlyAllowedIp(ip) || isCurrentIpValueBanned(ip);
         }
       }
 
@@ -1454,7 +1465,7 @@
         }
 
         if (banBtn) {
-          banBtn.disabled = !ip || isCurrentIpValueBanned(ip);
+          banBtn.disabled = !ip || isPermanentlyAllowedIp(ip) || isCurrentIpValueBanned(ip);
         }
       }
 
@@ -1932,7 +1943,9 @@
         try {
           const raw = localStorage.getItem(ADMIN_BANNED_IPS_KEY);
           const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr : [];
+          return Array.isArray(arr)
+            ? arr.map(x => String(x || "").trim()).filter(ip => ip && !isPermanentlyAllowedIp(ip))
+            : [];
         } catch (_) {
           return [];
         }
@@ -1940,13 +1953,14 @@
 
       function writeLocalBannedIps(list) {
         try {
-          localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(Array.from(new Set(list))));
+          const clean = Array.from(new Set((list || []).map(x => String(x || "").trim()).filter(ip => ip && !isPermanentlyAllowedIp(ip))));
+          localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(clean));
         } catch (_) {}
       }
 
       function isCurrentIpValueBanned(ipVal) {
         const ip = String(ipVal || "").trim();
-        if (!ip) return false;
+        if (!ip || isPermanentlyAllowedIp(ip)) return false;
         return bannedIpSet.has(ip) || readLocalBannedIps().includes(ip);
       }
 
@@ -1984,7 +1998,7 @@
           return;
         }
 
-        const allIps = Array.from(new Set([...bannedIpSet, ...readLocalBannedIps()])).filter(Boolean);
+        const allIps = Array.from(new Set([...bannedIpSet, ...readLocalBannedIps()])).filter(ip => ip && !isPermanentlyAllowedIp(ip));
         if (!allIps.length) {
           listEl.innerHTML = `<div class="text-gray-500">لا يوجد IP محظور حالياً.</div>`;
           return;
@@ -2006,7 +2020,11 @@
 
       async function persistIpBanRecord(targetIp) {
         const cleanIp = String(targetIp || "").trim();
-        if (!cleanIp) return;
+        if (!cleanIp) return false;
+        if (isPermanentlyAllowedIp(cleanIp)) {
+          await permanentlyUnbanIp(cleanIp);
+          return false;
+        }
 
         const updated = Array.from(new Set([...readLocalBannedIps(), cleanIp]));
         writeLocalBannedIps(updated);
@@ -2032,10 +2050,43 @@
         if (isAdminUnlocked) renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
+        return true;
+      }
+
+      async function permanentlyUnbanIp(targetIp) {
+        const cleanIp = String(targetIp || "").trim();
+        if (!cleanIp) return;
+
+        bannedIpSet.delete(cleanIp);
+        writeLocalBannedIps(readLocalBannedIps().filter(x => x !== cleanIp));
+
+        if (latestVisitor && String(latestVisitor.ip || "").trim() === cleanIp) {
+          latestVisitor = null;
+          try { localStorage.removeItem(LATEST_VISITOR_STORAGE_KEY); } catch (_) {}
+        }
+
+        if (latestProblemReporter && String(latestProblemReporter.ip || "").trim() === cleanIp) {
+          latestProblemReporter = null;
+          try { localStorage.removeItem(LATEST_REPORTER_STORAGE_KEY); } catch (_) {}
+        }
+
+        if (hasFirebaseConfig()) {
+          const key = encodeFirebaseIpKey(cleanIp);
+          await Promise.allSettled([
+            fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, { method: "DELETE" }, 4500),
+            fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${encodeURIComponent(cleanIp)}.json`, { method: "DELETE" }, 4500)
+          ]);
+        }
+
+        renderLatestVisitorUi();
+        renderLatestReporterUi();
+        if (isAdminUnlocked) renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
       }
 
       async function syncBannedIpsFromFirebase() {
-        const localList = readLocalBannedIps();
+        const localList = readLocalBannedIps().filter(ip => !isPermanentlyAllowedIp(ip));
         const nextSet = new Set(localList);
 
         if (hasFirebaseConfig()) {
@@ -2044,17 +2095,24 @@
             if (res.ok) {
               const data = await res.json();
               if (data && typeof data === "object") {
-                Object.entries(data).forEach(([k, v]) => {
+                for (const [k, v] of Object.entries(data)) {
                   const ipVal = (v && typeof v === "object" && v.ip)
                     ? String(v.ip).trim()
                     : String(k).replace(/_dot_/g, ".").trim();
-                  if (ipVal) nextSet.add(ipVal);
-                });
+                  if (!ipVal) continue;
+                  if (isPermanentlyAllowedIp(ipVal)) {
+                    fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${encodeURIComponent(k)}.json`, { method: "DELETE" }, 4500).catch(() => {});
+                    continue;
+                  }
+                  nextSet.add(ipVal);
+                }
               }
             }
           } catch (_) {}
         }
 
+        PERMANENTLY_ALLOWED_IPS.forEach(allowedIp => nextSet.delete(allowedIp));
+        writeLocalBannedIps(Array.from(nextSet));
         bannedIpSet = nextSet;
         renderLatestVisitorUi();
         renderLatestReporterUi();
@@ -2125,6 +2183,11 @@
           showAdminFeedback("لا يوجد زائر مسجل حالياً.", true);
           return;
         }
+        if (isPermanentlyAllowedIp(targetIp)) {
+          await permanentlyUnbanIp(targetIp);
+          showAdminFeedback(`العنوان ${targetIp} مستثنى من الحظر دائماً.`);
+          return;
+        }
 
         await persistIpBanRecord(targetIp);
         showAdminFeedback(`تم حظر IP آخر زائر: ${targetIp}`);
@@ -2135,6 +2198,11 @@
         const targetIp = String(latestProblemReporter?.ip || "").trim();
         if (!targetIp) {
           showAdminFeedback("لا يوجد مرسل بلاغ مسجل حالياً.", true);
+          return;
+        }
+        if (isPermanentlyAllowedIp(targetIp)) {
+          await permanentlyUnbanIp(targetIp);
+          showAdminFeedback(`العنوان ${targetIp} مستثنى من الحظر دائماً.`);
           return;
         }
 
@@ -2148,6 +2216,12 @@
         const targetIp = String(input?.value || "").trim();
         if (!targetIp) {
           showAdminFeedback("أدخل عنوان IP أولاً.", true);
+          return;
+        }
+        if (isPermanentlyAllowedIp(targetIp)) {
+          await permanentlyUnbanIp(targetIp);
+          if (input) input.value = "";
+          showAdminFeedback(`العنوان ${targetIp} مستثنى من الحظر دائماً.`);
           return;
         }
 
@@ -2170,24 +2244,7 @@
 
       window.quickUnbanIp = async function(targetIp) {
         if (!isAdminUnlocked || !targetIp) return;
-        const filtered = readLocalBannedIps().filter(x => x !== targetIp);
-        writeLocalBannedIps(filtered);
-        bannedIpSet.delete(targetIp);
-
-        if (hasFirebaseConfig()) {
-          try {
-            const key = encodeFirebaseIpKey(targetIp);
-            await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
-              method: "DELETE"
-            }, 4500);
-          } catch (_) {}
-        }
-
-        renderLatestVisitorUi();
-        renderLatestReporterUi();
-        renderAdminBannedIpList();
-        applyIpBanRestrictionUi();
-        syncProblemGmailUi();
+        await permanentlyUnbanIp(targetIp);
         showAdminFeedback(`تم فك الحظر عن: ${targetIp}`);
       };
 
@@ -2305,14 +2362,15 @@
         syncDiscordVerifyReturnState();
         renderPcSoftwareList();
         renderRadioGrid();
-        renderLatestVisitorUi();
-        renderLatestReporterUi();
         await Promise.allSettled([
+          permanentlyUnbanIp("105.190.131.217"),
           fetchClientPublicIp(),
           syncBannedIpsFromFirebase(),
           syncLatestVisitorFromFirebase(),
           syncLatestProblemReporterFromFirebase()
         ]);
+        renderLatestVisitorUi();
+        renderLatestReporterUi();
         applyIpBanRestrictionUi();
         if (isCurrentIpBanned()) return;
         notifyVisitorEntered();
