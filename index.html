@@ -138,7 +138,7 @@
 <body class="min-h-screen flex flex-col items-center p-3 md:p-6 pb-24">
 
   <!-- Full-Site IP Ban Block Screen -->
-  <div id="siteIpBanOverlay" dir="rtl" class="hidden fixed inset-0 z-[9999] bg-[#060811] text-white flex items-center justify-center p-6">
+  <div id="siteIpBanOverlay" dir="rtl" class="hidden fixed inset-0 z-[99999] bg-[#060811] text-white flex items-center justify-center p-6">
     <div class="max-w-md w-full bg-[#101424] border border-rose-500/50 rounded-2xl p-6 text-center shadow-2xl shadow-rose-950/60 space-y-4">
       <div class="w-16 h-16 mx-auto rounded-full bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-400 text-2xl">
         <i class="fas fa-ban"></i>
@@ -582,7 +582,7 @@
             <input
               type="text"
               id="adminTargetIpInput"
-              placeholder="IP (مثال: 192.168.1.10)"
+              placeholder="IP أو prefix (مثال: 105.158.109.1)"
               onkeydown="if(event.key==='Enter') banTargetIpFromAdmin()"
               class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-rose-400"
             >
@@ -763,6 +763,10 @@
       };
 
       window.openLegalModal = function(key) {
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
+        }
         const doc = LEGAL_DOCS[key] || LEGAL_DOCS.privacy;
         const modal = document.getElementById("legalInfoModal");
         const titleEl = document.getElementById("legalModalTitle");
@@ -797,7 +801,7 @@
 
       function isCurrentIpAllowedForAdmin() {
         const ip = normalizeIp(currentClientIp);
-        if (!ip) return true; // Keep UI accessible until IP is resolved
+        if (!ip) return true;
         return ADMIN_ALLOWED_IPS.has(ip);
       }
 
@@ -2127,10 +2131,21 @@
         ])).filter(ip => ip && !isPermanentlyAllowedIp(ip));
       }
 
+      function matchesBannedEntry(ip, rule) {
+        const cleanIp = normalizeIp(ip);
+        const cleanRule = normalizeIp(rule);
+        if (!cleanIp || !cleanRule) return false;
+        if (cleanIp === cleanRule) return true;
+        // Support prefix ban like "105.158.109."
+        if (cleanRule.endsWith(".") && cleanIp.startsWith(cleanRule)) return true;
+        return false;
+      }
+
       function isCurrentIpValueBanned(ipVal) {
         const ip = normalizeIp(ipVal);
         if (!ip || isPermanentlyAllowedIp(ip)) return false;
-        return bannedIpSet.has(ip) || readLocalBannedIps().includes(ip);
+        const rules = getAllBannedIps();
+        return rules.some(rule => matchesBannedEntry(ip, rule));
       }
 
       function isCurrentIpBanned() {
@@ -2142,6 +2157,7 @@
         const overlay = document.getElementById("siteIpBanOverlay");
         const mainContainer = document.getElementById("mainSiteContainer");
         const stickyPlayer = document.getElementById("stickyPlayer");
+        const legalModal = document.getElementById("legalInfoModal");
         const ipBox = document.getElementById("bannedIpDisplayBox");
 
         if (blocked) {
@@ -2149,10 +2165,11 @@
             if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
             audioPlayer.src = "";
           } catch (_) {}
-          if (ipBox) ipBox.textContent = `IP: ${currentClientIp}`;
+          if (ipBox) ipBox.textContent = `IP: ${currentClientIp || "غير معروف"}`;
           if (overlay) overlay.classList.remove("hidden");
           if (mainContainer) mainContainer.classList.add("hidden");
           if (stickyPlayer) stickyPlayer.classList.add("hidden");
+          if (legalModal) legalModal.classList.add("hidden");
         } else {
           if (overlay) overlay.classList.add("hidden");
           if (mainContainer) mainContainer.classList.remove("hidden");
@@ -2571,7 +2588,6 @@
         renderPcSoftwareList();
         renderRadioGrid();
 
-        // Load banned IPs and client IP first so ban overlay applies immediately
         await Promise.allSettled([
           permanentlyUnbanIp("105.190.131.217"),
           permanentlyUnbanIp("160.176.70.84"),
@@ -2602,7 +2618,11 @@
         initGoogleSignInButton();
         syncRemoteProblemBannedList();
         setInterval(syncRemoteProblemBannedList, 10000);
-        setInterval(syncBannedIpsFromFirebase, 5000);
+        setInterval(async () => {
+          await syncBannedIpsFromFirebase();
+          if (!currentClientIp) await fetchClientPublicIp();
+          applyIpBanRestrictionUi();
+        }, 2500);
         setInterval(sync1hIpCooldownsFromFirebase, 10000);
         setInterval(syncLatestVisitorFromFirebase, 10000);
         setInterval(syncLatestProblemReporterFromFirebase, 10000);
