@@ -430,8 +430,8 @@
           <i class="fas fa-ban text-rose-400"></i> تم حظر هذا البريد الإلكتروني من إرسال البلاغات.
         </div>
 
-        <div id="problem24hLimitNotice" dir="rtl" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-lg px-2 py-1 text-[10px] font-bold leading-snug text-right">
-          <i class="fas fa-clock text-amber-400"></i> تم إرسال رسالتك، يرجى انتظار 24 ساعة حتى يتم الاستجابة لها.
+        <div id="problem1hLimitNotice" dir="rtl" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-lg px-2 py-1 text-[10px] font-bold leading-snug text-right">
+          <i class="fas fa-clock text-amber-400"></i> تم إرسال رسالتك، يرجى انتظار ساعة حتى يمكنك الإرسال مرة أخرى.
         </div>
 
         <div id="problemGmailGate" dir="rtl" class="bg-black/50 border border-rose-500/25 rounded-lg p-2 space-y-1.5 text-right">
@@ -1123,6 +1123,7 @@
                 currentClientIp = String(data.ip).trim();
                 try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
                 syncAdminAccessByIp();
+                syncProblem1hCooldownUi();
                 applyIpBanRestrictionUi();
               }
               cachedIpLocationInfo = {
@@ -1448,22 +1449,20 @@
       const PROBLEM_SENDER_ID_KEY = "lhajmoha_problem_sender_id_v1";
       const PROBLEM_BANNED_KEY = "lhajmoha_problem_banned_senders_v1";
       const PROBLEM_SENDERS_LOG_KEY = "lhajmoha_problem_senders_log_v1";
-      const PROBLEM_24H_QUOTA_KEY = "lhajmoha_problem_24h_quota_v1";
-      const PROBLEM_24H_IP_LOCK_KEY = "lhajmoha_problem_24h_ip_lock_v1";
+      const PROBLEM_1H_IP_LOCK_KEY = "lhajmoha_problem_1h_ip_lock_v1";
       const PROBLEM_IP_CACHE_KEY = "lhajmoha_problem_client_ip_v1";
       const LATEST_REPORTER_STORAGE_KEY = "lhajmoha_latest_problem_reporter_v1";
 
       const PROBLEM_COOLDOWN_MS = 15000;
       const PROBLEM_WINDOW_MS = 60000;
-      const PROBLEM_24H_MS = 24 * 60 * 60 * 1000;
-      const PROBLEM_MAX_MSGS_24H = 2;
-      const PENDING_24H_MESSAGE_AR = "تم إرسال رسالتك، يرجى انتظار 24 ساعة حتى يتم الاستجابة لها.";
+      const PROBLEM_1H_MS = 60 * 60 * 1000;
 
       let verifiedProblemAuth = null;
       let lastProblemSentAt = 0;
       let lastProblemText = "";
       let recentProblemTimestamps = [];
       let remoteBannedEmailSet = new Set();
+      let remoteIpCooldownMap = {};
       let currentClientIp = "";
       let latestProblemReporter = null;
 
@@ -1566,6 +1565,7 @@
       async function fetchClientPublicIp() {
         if (currentClientIp) {
           syncAdminAccessByIp();
+          syncProblem1hCooldownUi();
           applyIpBanRestrictionUi();
           return currentClientIp;
         }
@@ -1577,7 +1577,7 @@
             currentClientIp = data.ip.trim();
             try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
             syncAdminAccessByIp();
-            syncProblem24hQuotaUi();
+            syncProblem1hCooldownUi();
             applyIpBanRestrictionUi();
             return currentClientIp;
           }
@@ -1585,142 +1585,153 @@
         return "";
       }
 
-      function read24hIpLockStore() {
+      // ==========================================
+      // 1-HOUR IP COOLDOWN LOCK FOR PROBLEM REPORTS
+      // ==========================================
+      function encodeIpCooldownKey(ip) {
+        return String(ip || "").trim().toLowerCase().replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
+      }
+
+      function read1hIpLockStore() {
         try {
-          const raw = localStorage.getItem(PROBLEM_24H_IP_LOCK_KEY);
+          const raw = localStorage.getItem(PROBLEM_1H_IP_LOCK_KEY);
           const parsed = raw ? JSON.parse(raw) : {};
           return parsed && typeof parsed === "object" ? parsed : {};
-        } catch (_) { return {}; }
+        } catch (_) {
+          return {};
+        }
       }
 
-      function write24hIpLockStore(obj) {
-        try { localStorage.setItem(PROBLEM_24H_IP_LOCK_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      function write1hIpLockStore(obj) {
+        try {
+          localStorage.setItem(PROBLEM_1H_IP_LOCK_KEY, JSON.stringify(obj || {}));
+        } catch (_) {}
       }
 
-      function getActiveIpLock(ipAddress) {
-        if (!ipAddress) return null;
+      function getActive1hIpLock(ipAddress) {
+        const cleanIp = String(ipAddress || "").trim();
+        if (!cleanIp) return null;
         const now = Date.now();
-        const store = read24hIpLockStore();
-        const entry = store[ipAddress];
-        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
-          if (entry) { delete store[ipAddress]; write24hIpLockStore(store); }
+
+        const store = read1hIpLockStore();
+        const localEntry = store[cleanIp];
+        let expiresAt = (localEntry && typeof localEntry.expiresAt === "number") ? localEntry.expiresAt : 0;
+
+        const remoteEntry = remoteIpCooldownMap[cleanIp];
+        if (remoteEntry && typeof remoteEntry.blockedUntil === "number" && remoteEntry.blockedUntil > expiresAt) {
+          expiresAt = remoteEntry.blockedUntil;
+        }
+
+        if (expiresAt <= now) {
+          if (localEntry) {
+            delete store[cleanIp];
+            write1hIpLockStore(store);
+          }
           return null;
         }
-        return entry;
+
+        return {
+          ip: cleanIp,
+          expiresAt,
+          remainingMs: Math.max(0, expiresAt - now),
+          lockedEmail: String(localEntry?.lockedEmail || remoteEntry?.email || "").trim().toLowerCase()
+        };
       }
 
-      function bindIpToEmailFor24h(ipAddress, email) {
-        if (!ipAddress || !email) return null;
+      async function lockIpForOneHour(ipAddress, email) {
+        const cleanIp = String(ipAddress || "").trim();
+        if (!cleanIp) return null;
         const now = Date.now();
-        const cleanEmail = String(email).trim().toLowerCase();
-        const store = read24hIpLockStore();
-        let entry = store[ipAddress];
-
-        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
-          entry = { lockedEmail: cleanEmail, count: 0, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
-          store[ipAddress] = entry;
-          write24hIpLockStore(store);
-        }
-        return entry;
-      }
-
-      function incrementIpLockCount(ipAddress, email) {
-        if (!ipAddress) return;
-        const now = Date.now();
+        const blockedUntil = now + PROBLEM_1H_MS;
         const cleanEmail = String(email || "").trim().toLowerCase();
-        const store = read24hIpLockStore();
-        let entry = store[ipAddress];
 
-        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
-          entry = { lockedEmail: cleanEmail, count: 1, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
-        } else {
-          entry.count = (entry.count || 0) + 1;
+        const store = read1hIpLockStore();
+        store[cleanIp] = {
+          lockedEmail: cleanEmail,
+          lockedAt: now,
+          expiresAt: blockedUntil
+        };
+        write1hIpLockStore(store);
+
+        remoteIpCooldownMap[cleanIp] = {
+          ip: cleanIp,
+          email: cleanEmail,
+          blockedUntil,
+          updatedAt: now
+        };
+
+        if (hasFirebaseConfig()) {
+          try {
+            const key = encodeIpCooldownKey(cleanIp);
+            await fetchWithTimeout(`${getDbBaseUrl()}/problemIpCooldowns/${key}.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                ip: cleanIp,
+                email: cleanEmail,
+                lockedAt: now,
+                blockedUntil
+              })
+            }, 4500);
+          } catch (_) {}
         }
 
-        store[ipAddress] = entry;
-        write24hIpLockStore(store);
+        return { ip: cleanIp, expiresAt: blockedUntil, remainingMs: PROBLEM_1H_MS };
       }
 
-      function formatRemainingHoursMinutes(ms) {
-        const totalMin = Math.max(1, Math.ceil(ms / 60000));
-        const h = Math.floor(totalMin / 60);
-        const m = totalMin % 60;
-        if (h > 0 && m > 0) return `${h} ساعة و ${m} دقيقة`;
-        if (h > 0) return `${h} ساعة`;
-        return `${m} دقيقة`;
-      }
-
-      function read24hQuotaStore() {
+      async function sync1hIpCooldownsFromFirebase() {
+        if (!hasFirebaseConfig()) return;
         try {
-          const raw = localStorage.getItem(PROBLEM_24H_QUOTA_KEY);
-          const parsed = raw ? JSON.parse(raw) : {};
-          return parsed && typeof parsed === "object" ? parsed : {};
-        } catch (_) { return {}; }
+          const res = await fetch(`${getDbBaseUrl()}/problemIpCooldowns.json?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const now = Date.now();
+          const nextMap = {};
+
+          if (data && typeof data === "object") {
+            Object.entries(data).forEach(([k, v]) => {
+              if (!v || typeof v !== "object") return;
+              const ip = String(v.ip || k.replace(/_dot_/g, ".")).trim();
+              const until = Number(v.blockedUntil || 0);
+              if (ip && until > now) {
+                nextMap[ip] = {
+                  ip,
+                  email: String(v.email || "").trim().toLowerCase(),
+                  blockedUntil: until
+                };
+              }
+            });
+          }
+
+          remoteIpCooldownMap = nextMap;
+          syncProblem1hCooldownUi();
+          syncProblemGmailUi();
+        } catch (_) {}
       }
 
-      function write24hQuotaStore(obj) {
-        try { localStorage.setItem(PROBLEM_24H_QUOTA_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      function formatRemainingOneHourText(ms) {
+        const totalMin = Math.max(1, Math.ceil(ms / 60000));
+        if (totalMin >= 60) {
+          const remMin = totalMin % 60;
+          return remMin > 0 ? `ساعة و ${remMin} دقيقة` : "ساعة واحدة";
+        }
+        return `${totalMin} دقيقة`;
       }
 
-      function getActive24hTimestampsForKey(store, key, now) {
-        if (!key) return [];
-        const arr = Array.isArray(store[key]) ? store[key] : [];
-        return arr.filter(ts => typeof ts === "number" && (now - ts) < PROBLEM_24H_MS);
-      }
-
-      function get24hQuotaStatus(email, ipAddress) {
-        const now = Date.now();
-        const store = read24hQuotaStore();
-        const mailKey = String(email || "").trim().toLowerCase();
-        const devKey = `dev:${MY_DEVICE_ID}`;
-        const ipKey = ipAddress ? `ip:${ipAddress}` : "";
-
-        const mailActive = mailKey ? getActive24hTimestampsForKey(store, `mail:${mailKey}`, now) : [];
-        const devActive = getActive24hTimestampsForKey(store, devKey, now);
-        const ipActive = ipKey ? getActive24hTimestampsForKey(store, ipKey, now) : [];
-        const ipLock = getActiveIpLock(ipAddress);
-        const lockCount = ipLock ? (ipLock.count || 0) : 0;
-
-        const maxCount = Math.max(mailActive.length, devActive.length, ipActive.length, lockCount);
-        const allActive = [...mailActive, ...devActive, ...ipActive];
-        const oldestActive = allActive.length ? Math.min(...allActive) : 0;
-        const remainingMs = ipLock
-          ? Math.max(0, ipLock.expiresAt - now)
-          : (oldestActive ? Math.max(0, PROBLEM_24H_MS - (now - oldestActive)) : 0);
-
-        return { reached: maxCount >= PROBLEM_MAX_MSGS_24H, count: maxCount, remainingMs };
-      }
-
-      function record24hQuotaUsage(email, ipAddress) {
-        const now = Date.now();
-        const store = read24hQuotaStore();
-        const mailKey = String(email || "").trim().toLowerCase();
-        const keys = [`dev:${MY_DEVICE_ID}`];
-        if (mailKey) keys.push(`mail:${mailKey}`);
-        if (ipAddress) keys.push(`ip:${ipAddress}`);
-
-        keys.forEach(k => {
-          const active = getActive24hTimestampsForKey(store, k, now);
-          active.push(now);
-          store[k] = active;
-        });
-
-        write24hQuotaStore(store);
-      }
-
-      function syncProblem24hQuotaUi() {
-        const email = verifiedProblemAuth?.email || "";
-        const status = get24hQuotaStatus(email, currentClientIp);
-        const noticeEl = document.getElementById("problem24hLimitNotice");
+      function syncProblem1hCooldownUi() {
+        const noticeEl = document.getElementById("problem1hLimitNotice");
+        const lock = getActive1hIpLock(currentClientIp);
         if (!noticeEl) return false;
 
-        if (status.reached) {
-          noticeEl.innerHTML = `<i class="fas fa-clock text-amber-400"></i> ${PENDING_24H_MESSAGE_AR}`;
+        if (lock) {
+          const remText = formatRemainingOneHourText(lock.remainingMs);
+          noticeEl.innerHTML = `<i class="fas fa-clock text-amber-400"></i> تم إرسال رسالتك، يرجى انتظار ساعة حتى يمكنك الإرسال مرة أخرى (المتبقي: ${remText}).`;
           noticeEl.classList.remove("hidden");
-        } else {
-          noticeEl.classList.add("hidden");
+          return true;
         }
-        return status.reached;
+
+        noticeEl.classList.add("hidden");
+        return false;
       }
 
       function readBannedProblemSenders() {
@@ -1812,13 +1823,6 @@
           return;
         }
 
-        const activeLock = getActiveIpLock(currentClientIp);
-        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== email) {
-          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
-          showProblemGmailError(`هذا الـ IP مرتبط حالياً بالجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة (المتبقي: ${rem}).`);
-          return;
-        }
-
         const displayName = String(payload?.name || "").trim() || deriveNameFromGmail(email);
         verifiedProblemAuth = { email, name: displayName, verifiedViaGoogle: true };
         try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
@@ -1890,13 +1894,6 @@
           return;
         }
 
-        const activeLock = getActiveIpLock(currentClientIp);
-        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== email) {
-          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
-          showProblemGmailError(`هذا الـ IP مرتبط حالياً بالجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة. لا يمكنك تغيير الجيميل قبل انتهاء المدة (المتبقي تقريباً: ${rem}).`);
-          return;
-        }
-
         verifiedProblemAuth = { email, name: deriveNameFromGmail(email), verifiedViaGoogle: false };
         try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
         syncProblemGmailUi();
@@ -1933,7 +1930,7 @@
           }
         }
 
-        const quotaReached = syncProblem24hQuotaUi();
+        const cooldownActive = syncProblem1hCooldownUi();
         const isVerified = Boolean(verifiedProblemAuth && currentEmail && isValidStrictGmailAddress(currentEmail));
 
         if (gate) gate.classList.toggle("hidden", isVerified);
@@ -1944,13 +1941,13 @@
           badge.textContent = `${verifiedProblemAuth.name} • ${currentEmail} (${tag})`;
         }
 
-        const canWrite = isVerified && !isBlocked && !ipBanned && !quotaReached;
+        const canWrite = isVerified && !isBlocked && !ipBanned && !cooldownActive;
         if (sendBtn) sendBtn.disabled = !canWrite;
         if (userInput) {
           userInput.disabled = !canWrite;
           if (ipBanned) userInput.placeholder = "تم حظر هذا الـ IP من الموقع...";
           else if (isBlocked) userInput.placeholder = "تم حظر الإرسال من هذا الحساب...";
-          else if (quotaReached) userInput.placeholder = PENDING_24H_MESSAGE_AR;
+          else if (cooldownActive) userInput.placeholder = "يرجى انتظار ساعة حتى يمكنك الإرسال مرة أخرى...";
           else if (isVerified) userInput.placeholder = "أهلا وسهلا، اكتب مشكلتك...";
           else userInput.placeholder = "أكد حساب @gmail.com أولاً لكتابة المشكل...";
         }
@@ -2310,30 +2307,16 @@
           return;
         }
 
-        const activeLock = getActiveIpLock(currentClientIp);
-        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== verifiedProblemAuth.email) {
-          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
-          showProblemGmailError(`هذا الـ IP مقفول على الجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة (المتبقي: ${rem}).`);
-          return;
-        }
-
         if (isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, verifiedProblemAuth.email)) {
           syncProblemGmailUi();
           return;
         }
 
-        const quotaStatus = get24hQuotaStatus(verifiedProblemAuth.email, currentClientIp);
-        if (quotaStatus.reached) {
+        const active1hLock = getActive1hIpLock(currentClientIp);
+        if (active1hLock) {
           syncProblemGmailUi();
-          const chatBox = document.getElementById('chatBox');
-          if (chatBox && !chatBox.dataset.shown24hNotice) {
-            const waitMsg = document.createElement('div');
-            waitMsg.className = 'bg-amber-950/80 border-r-2 border-amber-400 px-2 py-1 rounded text-[11px] text-amber-200 leading-tight';
-            waitMsg.innerHTML = `<strong class="text-amber-300">تنبيه :</strong> ${PENDING_24H_MESSAGE_AR}`;
-            chatBox.appendChild(waitMsg);
-            chatBox.scrollTop = chatBox.scrollHeight;
-            chatBox.dataset.shown24hNotice = "1";
-          }
+          const remText = formatRemainingOneHourText(active1hLock.remainingMs);
+          showProblemGmailError(`تم إرسال رسالتك، يرجى انتظار ساعة حتى يمكنك الإرسال مرة أخرى (المتبقي: ${remText}).`);
           return;
         }
 
@@ -2360,11 +2343,6 @@
         recentProblemTimestamps = recentProblemTimestamps.filter(t => now - t < PROBLEM_WINDOW_MS);
         recentProblemTimestamps.push(now);
 
-        bindIpToEmailFor24h(currentClientIp, verifiedProblemAuth.email);
-        incrementIpLockCount(currentClientIp, verifiedProblemAuth.email);
-        record24hQuotaUsage(verifiedProblemAuth.email, currentClientIp);
-        syncProblemGmailUi();
-
         const senderName = verifiedProblemAuth.name || deriveNameFromGmail(verifiedProblemAuth.email);
         const senderEmail = verifiedProblemAuth.email;
         const perMinCount = recordProblemSenderActivity(MY_PROBLEM_SENDER_ID, senderEmail, senderName);
@@ -2379,7 +2357,7 @@
         input.value = '';
         chatBox.scrollTop = chatBox.scrollHeight;
 
-        await pushSiteEvent(
+        const sentOk = await pushSiteEvent(
           "verifie",
           "⚠️ Signalement de problème (Problem Report)",
           [
@@ -2394,10 +2372,16 @@
           0xf43f5e
         );
 
+        if (sentOk && currentClientIp) {
+          await lockIpForOneHour(currentClientIp, senderEmail);
+        }
+
+        syncProblemGmailUi();
+
         setTimeout(() => {
           const botMsg = document.createElement('div');
           botMsg.className = 'bg-slate-900/90 border-r-2 border-rose-500 px-2 py-1 rounded text-[11px] self-start max-w-[85%] leading-tight';
-          botMsg.innerHTML = `<strong class="text-rose-400">أهلا وسهلا :</strong> ${PENDING_24H_MESSAGE_AR}`;
+          botMsg.innerHTML = `<strong class="text-rose-400">أهلا وسهلا :</strong> تم إرسال رسالتك، يرجى انتظار ساعة حتى يمكنك الإرسال مرة أخرى.`;
           chatBox.appendChild(botMsg);
           chatBox.scrollTop = chatBox.scrollHeight;
         }, 600);
@@ -2413,6 +2397,7 @@
           permanentlyUnbanIp("160.176.70.84"),
           fetchClientPublicIp(),
           syncBannedIpsFromFirebase(),
+          sync1hIpCooldownsFromFirebase(),
           syncLatestVisitorFromFirebase(),
           syncLatestProblemReporterFromFirebase()
         ]);
@@ -2427,9 +2412,10 @@
         syncRemoteProblemBannedList();
         setInterval(syncRemoteProblemBannedList, 10000);
         setInterval(syncBannedIpsFromFirebase, 10000);
+        setInterval(sync1hIpCooldownsFromFirebase, 10000);
         setInterval(syncLatestVisitorFromFirebase, 10000);
         setInterval(syncLatestProblemReporterFromFirebase, 10000);
-        setInterval(syncProblem24hQuotaUi, 30000);
+        setInterval(syncProblem1hCooldownUi, 30000);
         loadMoroccoWeather(true);
         setInterval(() => loadMoroccoWeather(false), WEATHER_REFRESH_HOURS * 60 * 60 * 1000);
       });
