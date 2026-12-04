@@ -4,7 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lhaj Moha | Official Creator Hub & Portal</title>
-  
+  <meta name="description" content="Portail officiel de Lhaj Moha - Gaming Creator, GTA V & FiveM Streamer, Radios Marocaines en direct et logiciels PC.">
+
+  <!-- Google AdSense Verification & Auto Ads Script -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5884270039728005"
+       crossorigin="anonymous"></script>
+
   <link rel="icon" href="avatar.png" type="image/png">
   
   <script src="https://cdn.tailwindcss.com"></script>
@@ -340,6 +345,20 @@
         </div>
       </div>
 
+      <!-- AdSense Compliance Footer (Privacy Policy & Info) -->
+      <footer class="bg-cyber-card/80 border border-slate-800/90 rounded-2xl p-4 text-center space-y-2 text-xs text-gray-400">
+        <div class="flex flex-wrap items-center justify-center gap-4 font-semibold text-cyan-300">
+          <button type="button" onclick="openLegalModal('about')" class="hover:underline cursor-pointer">À propos</button>
+          <span>•</span>
+          <button type="button" onclick="openLegalModal('privacy')" class="hover:underline cursor-pointer">Politique de confidentialité</button>
+          <span>•</span>
+          <button type="button" onclick="openLegalModal('terms')" class="hover:underline cursor-pointer">Conditions d'utilisation</button>
+        </div>
+        <p class="text-[11px] text-gray-500">
+          © 2026 Lhaj Moha Official Portal. Tous droits réservés.
+        </p>
+      </footer>
+
     </div>
 
     <!-- RIGHT SIDEBAR -->
@@ -665,6 +684,19 @@
 
   </div>
 
+  <!-- Legal / Privacy Policy Modal (AdSense Requirement) -->
+  <div id="legalInfoModal" class="hidden fixed inset-0 z-[9990] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#101424] border border-cyan-500/40 rounded-2xl max-w-lg w-full p-5 text-gray-200 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 id="legalModalTitle" class="text-base font-black text-cyan-300">Politique de confidentialité</h3>
+        <button type="button" onclick="closeLegalModal()" class="text-gray-400 hover:text-white text-sm px-2 py-1 cursor-pointer">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="legalModalBody" class="text-xs text-gray-300 leading-relaxed max-h-72 overflow-y-auto space-y-2"></div>
+    </div>
+  </div>
+
   <!-- Sticky Audio Player Bar -->
   <div id="stickyPlayer" class="fixed bottom-0 left-0 w-full bg-slate-950/95 border-t border-cyan-500/30 p-3 z-50 backdrop-blur-md hidden shadow-2xl">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
@@ -697,6 +729,50 @@
   <script>
     (() => {
       "use strict";
+
+      // ==========================================
+      // LEGAL / PRIVACY POLICY MODAL HANDLERS
+      // ==========================================
+      const LEGAL_DOCS = {
+        about: {
+          title: "À propos de Lhaj Moha Portal",
+          body: `
+            <p>Bienvenue sur le portail officiel de <strong>Lhaj Moha</strong>, créateur de contenu gaming spécialisé sur GTA V Roleplay, FiveM et le streaming en direct.</p>
+            <p>Ce site centralise les liens communautaires officiels (Discord, YouTube, TikTok, Kick), l'écoute des radios marocaines en direct, la météo du Maroc et des outils utiles pour PC.</p>
+          `
+        },
+        privacy: {
+          title: "Politique de confidentialité (Privacy Policy)",
+          body: `
+            <p><strong>1. Collecte des données :</strong> Nous utilisons des journaux techniques de sécurité (adresse IP, navigateur) uniquement pour protéger le site contre les abus et le spam.</p>
+            <p><strong>2. Publicités et Cookies (Google AdSense) :</strong> Ce site utilise Google AdSense pour diffuser des annonces. Google et ses partenaires utilisent des cookies (notamment le cookie DoubleClick) pour diffuser des annonces personnalisées en fonction de vos visites sur ce site ou d'autres sites Web.</p>
+            <p><strong>3. Gestion des cookies :</strong> Vous pouvez désactiver la publicité personnalisée dans les <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline">Paramètres des annonces Google</a>.</p>
+            <p><strong>4. Contact :</strong> Pour toute question, utilisez le formulaire « Signaler un Problème » disponible sur le site.</p>
+          `
+        },
+        terms: {
+          title: "Conditions d'utilisation",
+          body: `
+            <p>L'accès à ce portail est gratuit. Toute tentative de spam, d'attaque ou d'utilisation abusive des formulaires entraînera un blocage d'accès.</p>
+            <p>Les marques et flux externes (Spotify, radios, réseaux sociaux) appartiennent à leurs propriétaires respectifs.</p>
+          `
+        }
+      };
+
+      window.openLegalModal = function(key) {
+        const doc = LEGAL_DOCS[key] || LEGAL_DOCS.privacy;
+        const modal = document.getElementById("legalInfoModal");
+        const titleEl = document.getElementById("legalModalTitle");
+        const bodyEl = document.getElementById("legalModalBody");
+        if (!modal || !titleEl || !bodyEl) return;
+        titleEl.textContent = doc.title;
+        bodyEl.innerHTML = doc.body;
+        modal.classList.remove("hidden");
+      };
+
+      window.closeLegalModal = function() {
+        document.getElementById("legalInfoModal")?.classList.add("hidden");
+      };
 
       // ==========================================
       // ALLOWED ADMIN IPS (2 IPS ONLY) & PERMANENT ALLOWLIST
@@ -736,7 +812,7 @@
       }
 
       // ==========================================
-      // VERCEL FUNCTION ENDPOINT (/api/notify)
+      // VERCEL FUNCTION ENDPOINT (SITE_RELAY)
       // ==========================================
       const VERCEL_NOTIFY_ENDPOINT = "https://lhajmoha.vercel.app/api/notify";
 
@@ -775,6 +851,7 @@
               "X-Requested-With": "LhajMohaPortal"
             },
             body: JSON.stringify({
+              relay: "SITE_RELAY",
               target,
               type: target,
               url: window.location.href,
