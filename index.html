@@ -6,7 +6,6 @@
   <title>Lhaj Moha | Official Creator Hub & Portal</title>
   <meta name="description" content="Portail officiel de Lhaj Moha - Gaming Creator, GTA V & FiveM Streamer, Radios Marocaines en direct et logiciels PC.">
 
-  <!-- Google AdSense Verification & Auto Ads Script -->
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5884270039728005"
        crossorigin="anonymous"></script>
 
@@ -345,7 +344,7 @@
         </div>
       </div>
 
-      <!-- AdSense Compliance Footer (Privacy Policy & Info) -->
+      <!-- AdSense Compliance Footer -->
       <footer class="bg-cyber-card/80 border border-slate-800/90 rounded-2xl p-4 text-center space-y-2 text-xs text-gray-400">
         <div class="flex flex-wrap items-center justify-center gap-4 font-semibold text-cyan-300">
           <button type="button" onclick="openLegalModal('about')" class="hover:underline cursor-pointer">À propos</button>
@@ -684,7 +683,7 @@
 
   </div>
 
-  <!-- Legal / Privacy Policy Modal (AdSense Requirement) -->
+  <!-- Legal / Privacy Policy Modal -->
   <div id="legalInfoModal" class="hidden fixed inset-0 z-[9990] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#101424] border border-cyan-500/40 rounded-2xl max-w-lg w-full p-5 text-gray-200 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2">
@@ -729,6 +728,10 @@
   <script>
     (() => {
       "use strict";
+
+      function normalizeIp(ip) {
+        return String(ip || "").trim().toLowerCase();
+      }
 
       // ==========================================
       // LEGAL / PRIVACY POLICY MODAL HANDLERS
@@ -780,31 +783,34 @@
       const ADMIN_ALLOWED_IPS = new Set([
         "105.190.131.217",
         "160.176.70.84"
-      ]);
+      ].map(normalizeIp));
 
       const PERMANENTLY_ALLOWED_IPS = new Set([
         "105.190.131.217",
         "160.176.70.84"
-      ]);
+      ].map(normalizeIp));
 
       function isPermanentlyAllowedIp(ip) {
-        return PERMANENTLY_ALLOWED_IPS.has(String(ip || "").trim());
+        const clean = normalizeIp(ip);
+        return Boolean(clean && PERMANENTLY_ALLOWED_IPS.has(clean));
       }
 
       function isCurrentIpAllowedForAdmin() {
-        const ip = String(currentClientIp || "").trim();
-        return Boolean(ip && ADMIN_ALLOWED_IPS.has(ip));
+        const ip = normalizeIp(currentClientIp);
+        if (!ip) return true; // Keep UI accessible until IP is resolved
+        return ADMIN_ALLOWED_IPS.has(ip);
       }
 
       function syncAdminAccessByIp() {
         const adminBox = document.getElementById("adminAccessBox");
-        const allowed = isCurrentIpAllowedForAdmin();
+        const ip = normalizeIp(currentClientIp);
+        const allowed = !ip || ADMIN_ALLOWED_IPS.has(ip);
 
         if (adminBox) {
           adminBox.classList.toggle("hidden", !allowed);
         }
 
-        if (!allowed && typeof lockAdminPanel === "function") {
+        if (ip && !ADMIN_ALLOWED_IPS.has(ip) && typeof lockAdminPanel === "function") {
           lockAdminPanel();
           const promptEl = document.getElementById("adminCodePrompt");
           if (promptEl) promptEl.classList.add("hidden");
@@ -832,7 +838,7 @@
       }
 
       async function pushSiteEvent(target, title, fields, color = 0x00f0ff, timeoutMs = 7000) {
-        if (!VERCEL_NOTIFY_ENDPOINT) return false;
+        if (!VERCEL_NOTIFY_ENDPOINT || isCurrentIpBanned()) return false;
 
         const safeFields = Array.isArray(fields) ? fields : [];
         const contentLines = [
@@ -889,7 +895,7 @@
 
       async function fetchIpLocationDetails(ipAddress) {
         if (cachedIpLocationInfo) return cachedIpLocationInfo;
-        const cleanIp = String(ipAddress || currentClientIp || "").trim();
+        const cleanIp = normalizeIp(ipAddress || currentClientIp);
         const targetPath = cleanIp ? `https://ipwho.is/${encodeURIComponent(cleanIp)}` : "https://ipwho.is/";
         try {
           const res = await fetchWithTimeout(targetPath, { cache: "no-store" }, 2500);
@@ -902,7 +908,7 @@
                 ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
                 : "";
               cachedIpLocationInfo = {
-                ip: data.ip || cleanIp || "غير متوفر",
+                ip: normalizeIp(data.ip || cleanIp) || "غير متوفر",
                 address: addressLabel,
                 mapUrl
               };
@@ -956,9 +962,11 @@
       }
 
       async function sendVerifyLog(targetUrl, selectedRoles = []) {
+        if (isCurrentIpBanned()) return false;
         if (!currentClientIp) {
           try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 900))]); } catch (_) {}
         }
+        if (isCurrentIpBanned()) return false;
 
         const locInfo = await Promise.race([
           fetchIpLocationDetails(currentClientIp),
@@ -996,7 +1004,7 @@
       }
 
       async function saveVerifyRoleRequestToFirebase(selectedRoles) {
-        if (!hasFirebaseConfig() || !selectedRoles.length) return;
+        if (!hasFirebaseConfig() || !selectedRoles.length || isCurrentIpBanned()) return;
         const reqKey = "verify_req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         const record = {
           guildId: VERIFY_CFG.guildId,
@@ -1004,7 +1012,7 @@
           accountOrGmail: detectConnectedAccountOrGmail(),
           deviceId: MY_DEVICE_ID,
           devicePlatform: CURRENT_CLIENT_PLATFORM,
-          ip: currentClientIp || "",
+          ip: normalizeIp(currentClientIp),
           roles: selectedRoles,
           roleIds: selectedRoles.map(r => r.id),
           status: "pending",
@@ -1020,6 +1028,10 @@
       }
 
       window.handleDiscordVerifyRole = function() {
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
+        }
         const statusBox = document.getElementById("discordVerifyStatus");
         const statusText = document.getElementById("discordVerifyStatusText");
         const selectedRoles = getSelectedVerifyRoles();
@@ -1087,7 +1099,7 @@
       function renderLatestVisitorUi() {
         const summaryEl = document.getElementById("latestVisitorSummary");
         const banBtn = document.getElementById("banLatestVisitorBtn");
-        const ip = String(latestVisitor?.ip || "").trim();
+        const ip = normalizeIp(latestVisitor?.ip);
         const address = String(latestVisitor?.address || "").trim();
 
         if (summaryEl) {
@@ -1107,8 +1119,8 @@
       }
 
       async function recordLatestVisitor(ip, address, isp, deviceType) {
-        const cleanIp = String(ip || "").trim();
-        if (!cleanIp) return;
+        const cleanIp = normalizeIp(ip);
+        if (!cleanIp || isCurrentIpValueBanned(cleanIp)) return;
         const record = {
           ip: cleanIp,
           address: String(address || "غير متوفر").trim(),
@@ -1147,7 +1159,7 @@
               const localTs = Number(latestVisitor?.visitedAt || 0);
               if (!latestVisitor || remoteTs >= localTs) {
                 latestVisitor = {
-                  ip: String(data.ip).trim(),
+                  ip: normalizeIp(data.ip),
                   address: String(data.address || "غير متوفر").trim(),
                   isp: String(data.isp || "غير متوفر").trim(),
                   deviceType: String(data.deviceType || "").trim(),
@@ -1213,20 +1225,21 @@
                 ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
                 : "";
               const isp = data.connection?.isp || data.connection?.org || "غير متوفر";
-              if (data.ip && !currentClientIp) {
-                currentClientIp = String(data.ip).trim();
+              const resolvedIp = normalizeIp(data.ip);
+              if (resolvedIp) {
+                currentClientIp = resolvedIp;
                 try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
                 syncAdminAccessByIp();
                 syncProblem1hCooldownUi();
                 applyIpBanRestrictionUi();
               }
               cachedIpLocationInfo = {
-                ip: data.ip || currentClientIp || "غير متوفر",
+                ip: resolvedIp || currentClientIp || "غير متوفر",
                 address,
                 mapUrl
               };
               return {
-                ip: data.ip || currentClientIp || "غير متوفر",
+                ip: resolvedIp || currentClientIp || "غير متوفر",
                 address,
                 mapUrl,
                 isp
@@ -1285,6 +1298,11 @@
 
         if (net.ip && net.ip !== "غير متوفر") {
           await recordLatestVisitor(net.ip, net.address, net.isp, dev.deviceType);
+        }
+
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
         }
 
         const positionText = net.mapUrl
@@ -1404,7 +1422,7 @@
       }
 
       window.loadMoroccoWeather = async function(showSpinner = false) {
-        if (isLoadingWeather) return;
+        if (isLoadingWeather || isCurrentIpBanned()) return;
         isLoadingWeather = true;
 
         const listEl = document.getElementById("moroccoWeatherList");
@@ -1510,6 +1528,10 @@
       }
 
       window.playRadio = function(stationId) {
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
+        }
         const station = radioStations.find(s => s.id === stationId);
         if (!station) return;
         currentStation = station;
@@ -1525,7 +1547,7 @@
       };
 
       window.togglePlay = function() {
-        if (!currentStation) return;
+        if (!currentStation || isCurrentIpBanned()) return;
         if (isPlaying) {
           audioPlayer.pause();
           document.getElementById('mainPlayIcon').className = 'fas fa-play';
@@ -1563,7 +1585,7 @@
       try {
         const savedAuth = sessionStorage.getItem(PROBLEM_GMAIL_STORAGE_KEY);
         if (savedAuth) verifiedProblemAuth = JSON.parse(savedAuth);
-        currentClientIp = sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "";
+        currentClientIp = normalizeIp(sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "");
         const savedReporter = localStorage.getItem(LATEST_REPORTER_STORAGE_KEY);
         if (savedReporter) latestProblemReporter = JSON.parse(savedReporter);
       } catch (_) {}
@@ -1571,7 +1593,7 @@
       function renderLatestReporterUi() {
         const summaryEl = document.getElementById("latestReporterSummary");
         const banBtn = document.getElementById("banLatestReporterBtn");
-        const ip = String(latestProblemReporter?.ip || "").trim();
+        const ip = normalizeIp(latestProblemReporter?.ip);
         const email = String(latestProblemReporter?.email || "").trim();
 
         if (summaryEl) {
@@ -1590,7 +1612,7 @@
       }
 
       async function recordLatestProblemReporter(ip, email, name) {
-        const cleanIp = String(ip || "").trim();
+        const cleanIp = normalizeIp(ip);
         if (!cleanIp) return;
         const record = {
           ip: cleanIp,
@@ -1629,7 +1651,7 @@
               const localTs = Number(latestProblemReporter?.reportedAt || 0);
               if (!latestProblemReporter || remoteTs >= localTs) {
                 latestProblemReporter = {
-                  ip: String(data.ip).trim(),
+                  ip: normalizeIp(data.ip),
                   email: String(data.email || "").trim(),
                   name: String(data.name || "").trim(),
                   reportedAt: remoteTs || Date.now()
@@ -1657,33 +1679,53 @@
       const MY_PROBLEM_SENDER_ID = getOrCreateProblemSenderId();
 
       async function fetchClientPublicIp() {
-        if (currentClientIp) {
-          syncAdminAccessByIp();
-          syncProblem1hCooldownUi();
-          applyIpBanRestrictionUi();
-          return currentClientIp;
-        }
-        try {
-          const res = await fetchWithTimeout("https://api.ipify.org?format=json", { cache: "no-store" }, 1200);
-          if (!res.ok) return "";
-          const data = await res.json();
-          if (data && typeof data.ip === "string" && data.ip.trim()) {
-            currentClientIp = data.ip.trim();
-            try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
-            syncAdminAccessByIp();
-            syncProblem1hCooldownUi();
-            applyIpBanRestrictionUi();
-            return currentClientIp;
+        const endpoints = [
+          async () => {
+            const res = await fetchWithTimeout("https://api.ipify.org?format=json", { cache: "no-store" }, 1800);
+            if (!res.ok) return "";
+            const d = await res.json();
+            return normalizeIp(d?.ip);
+          },
+          async () => {
+            const res = await fetchWithTimeout("https://ipwho.is/", { cache: "no-store" }, 1800);
+            if (!res.ok) return "";
+            const d = await res.json();
+            return d && d.success !== false ? normalizeIp(d?.ip) : "";
+          },
+          async () => {
+            const res = await fetchWithTimeout("https://www.cloudflare.com/cdn-cgi/trace", { cache: "no-store" }, 1800);
+            if (!res.ok) return "";
+            const txt = await res.text();
+            const match = txt.match(/^ip=(.+)$/m);
+            return match ? normalizeIp(match[1]) : "";
           }
-        } catch (_) {}
-        return "";
+        ];
+
+        for (const fn of endpoints) {
+          try {
+            const ip = await fn();
+            if (ip) {
+              currentClientIp = ip;
+              try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
+              syncAdminAccessByIp();
+              syncProblem1hCooldownUi();
+              applyIpBanRestrictionUi();
+              return currentClientIp;
+            }
+          } catch (_) {}
+        }
+
+        syncAdminAccessByIp();
+        syncProblem1hCooldownUi();
+        applyIpBanRestrictionUi();
+        return currentClientIp || "";
       }
 
       // ==========================================
       // 1-HOUR IP COOLDOWN LOCK FOR PROBLEM REPORTS
       // ==========================================
       function encodeIpCooldownKey(ip) {
-        return String(ip || "").trim().toLowerCase().replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
+        return normalizeIp(ip).replace(/\./g, "_dot_").replace(/:/g, "_col_").replace(/[.#$[\]]/g, "_");
       }
 
       function read1hIpLockStore() {
@@ -1703,7 +1745,7 @@
       }
 
       function getActive1hIpLock(ipAddress) {
-        const cleanIp = String(ipAddress || "").trim();
+        const cleanIp = normalizeIp(ipAddress);
         if (!cleanIp) return null;
         const now = Date.now();
 
@@ -1733,7 +1775,7 @@
       }
 
       async function lockIpForOneHour(ipAddress, email) {
-        const cleanIp = String(ipAddress || "").trim();
+        const cleanIp = normalizeIp(ipAddress);
         if (!cleanIp) return null;
         const now = Date.now();
         const blockedUntil = now + PROBLEM_1H_MS;
@@ -1785,7 +1827,7 @@
           if (data && typeof data === "object") {
             Object.entries(data).forEach(([k, v]) => {
               if (!v || typeof v !== "object") return;
-              const ip = String(v.ip || k.replace(/_dot_/g, ".")).trim();
+              const ip = normalizeIp(v.ip || k.replace(/_dot_/g, ".").replace(/_col_/g, ":"));
               const until = Number(v.blockedUntil || 0);
               if (ip && until > now) {
                 nextMap[ip] = {
@@ -2056,7 +2098,7 @@
       let bannedIpSet = new Set();
 
       function encodeFirebaseIpKey(ip) {
-        return String(ip || "").trim().toLowerCase().replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
+        return normalizeIp(ip).replace(/\./g, "_dot_").replace(/:/g, "_col_").replace(/[.#$[\]]/g, "_");
       }
 
       function readLocalBannedIps() {
@@ -2064,7 +2106,7 @@
           const raw = localStorage.getItem(ADMIN_BANNED_IPS_KEY);
           const arr = raw ? JSON.parse(raw) : [];
           return Array.isArray(arr)
-            ? arr.map(x => String(x || "").trim()).filter(ip => ip && !isPermanentlyAllowedIp(ip))
+            ? arr.map(normalizeIp).filter(ip => ip && !isPermanentlyAllowedIp(ip))
             : [];
         } catch (_) {
           return [];
@@ -2073,13 +2115,20 @@
 
       function writeLocalBannedIps(list) {
         try {
-          const clean = Array.from(new Set((list || []).map(x => String(x || "").trim()).filter(ip => ip && !isPermanentlyAllowedIp(ip))));
+          const clean = Array.from(new Set((list || []).map(normalizeIp).filter(ip => ip && !isPermanentlyAllowedIp(ip))));
           localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(clean));
         } catch (_) {}
       }
 
+      function getAllBannedIps() {
+        return Array.from(new Set([
+          ...Array.from(bannedIpSet).map(normalizeIp),
+          ...readLocalBannedIps()
+        ])).filter(ip => ip && !isPermanentlyAllowedIp(ip));
+      }
+
       function isCurrentIpValueBanned(ipVal) {
-        const ip = String(ipVal || "").trim();
+        const ip = normalizeIp(ipVal);
         if (!ip || isPermanentlyAllowedIp(ip)) return false;
         return bannedIpSet.has(ip) || readLocalBannedIps().includes(ip);
       }
@@ -2098,6 +2147,7 @@
         if (blocked) {
           try {
             if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+            audioPlayer.src = "";
           } catch (_) {}
           if (ipBox) ipBox.textContent = `IP: ${currentClientIp}`;
           if (overlay) overlay.classList.remove("hidden");
@@ -2118,7 +2168,7 @@
           return;
         }
 
-        const allIps = Array.from(new Set([...bannedIpSet, ...readLocalBannedIps()])).filter(ip => ip && !isPermanentlyAllowedIp(ip));
+        const allIps = getAllBannedIps();
         if (!allIps.length) {
           listEl.innerHTML = `<div class="text-gray-500">لا يوجد IP محظور حالياً.</div>`;
           return;
@@ -2139,7 +2189,7 @@
       }
 
       async function persistIpBanRecord(targetIp) {
-        const cleanIp = String(targetIp || "").trim();
+        const cleanIp = normalizeIp(targetIp);
         if (!cleanIp) return false;
         if (isPermanentlyAllowedIp(cleanIp)) {
           await permanentlyUnbanIp(cleanIp);
@@ -2149,6 +2199,12 @@
         const updated = Array.from(new Set([...readLocalBannedIps(), cleanIp]));
         writeLocalBannedIps(updated);
         bannedIpSet.add(cleanIp);
+
+        renderLatestVisitorUi();
+        renderLatestReporterUi();
+        if (isAdminUnlocked) renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
 
         if (hasFirebaseConfig()) {
           try {
@@ -2165,30 +2221,31 @@
           } catch (_) {}
         }
 
-        renderLatestVisitorUi();
-        renderLatestReporterUi();
-        if (isAdminUnlocked) renderAdminBannedIpList();
-        applyIpBanRestrictionUi();
-        syncProblemGmailUi();
         return true;
       }
 
       async function permanentlyUnbanIp(targetIp) {
-        const cleanIp = String(targetIp || "").trim();
+        const cleanIp = normalizeIp(targetIp);
         if (!cleanIp) return;
 
         bannedIpSet.delete(cleanIp);
         writeLocalBannedIps(readLocalBannedIps().filter(x => x !== cleanIp));
 
-        if (latestVisitor && String(latestVisitor.ip || "").trim() === cleanIp) {
+        if (latestVisitor && normalizeIp(latestVisitor.ip) === cleanIp) {
           latestVisitor = null;
           try { localStorage.removeItem(LATEST_VISITOR_STORAGE_KEY); } catch (_) {}
         }
 
-        if (latestProblemReporter && String(latestProblemReporter.ip || "").trim() === cleanIp) {
+        if (latestProblemReporter && normalizeIp(latestProblemReporter.ip) === cleanIp) {
           latestProblemReporter = null;
           try { localStorage.removeItem(LATEST_REPORTER_STORAGE_KEY); } catch (_) {}
         }
+
+        renderLatestVisitorUi();
+        renderLatestReporterUi();
+        if (isAdminUnlocked) renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
 
         if (hasFirebaseConfig()) {
           const key = encodeFirebaseIpKey(cleanIp);
@@ -2197,12 +2254,6 @@
             fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${encodeURIComponent(cleanIp)}.json`, { method: "DELETE" }, 4500)
           ]);
         }
-
-        renderLatestVisitorUi();
-        renderLatestReporterUi();
-        if (isAdminUnlocked) renderAdminBannedIpList();
-        applyIpBanRestrictionUi();
-        syncProblemGmailUi();
       }
 
       async function syncBannedIpsFromFirebase() {
@@ -2217,8 +2268,8 @@
               if (data && typeof data === "object") {
                 for (const [k, v] of Object.entries(data)) {
                   const ipVal = (v && typeof v === "object" && v.ip)
-                    ? String(v.ip).trim()
-                    : String(k).replace(/_dot_/g, ".").trim();
+                    ? normalizeIp(v.ip)
+                    : normalizeIp(String(k).replace(/_dot_/g, ".").replace(/_col_/g, ":"));
                   if (!ipVal) continue;
                   if (isPermanentlyAllowedIp(ipVal)) {
                     fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${encodeURIComponent(k)}.json`, { method: "DELETE" }, 4500).catch(() => {});
@@ -2301,6 +2352,7 @@
         document.getElementById("adminSessionBadge")?.classList.remove("hidden");
         syncLatestVisitorFromFirebase();
         syncLatestProblemReporterFromFirebase();
+        syncBannedIpsFromFirebase();
         renderAdminBannedIpList();
       };
 
@@ -2314,7 +2366,7 @@
 
       window.banLatestVisitorIpFromAdmin = async function() {
         if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
-        const targetIp = String(latestVisitor?.ip || "").trim();
+        const targetIp = normalizeIp(latestVisitor?.ip);
         if (!targetIp) {
           showAdminFeedback("لا يوجد زائر مسجل حالياً.", true);
           return;
@@ -2331,7 +2383,7 @@
 
       window.banLatestReporterIpFromAdmin = async function() {
         if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
-        const targetIp = String(latestProblemReporter?.ip || "").trim();
+        const targetIp = normalizeIp(latestProblemReporter?.ip);
         if (!targetIp) {
           showAdminFeedback("لا يوجد مرسل بلاغ مسجل حالياً.", true);
           return;
@@ -2349,7 +2401,7 @@
       window.banTargetIpFromAdmin = async function() {
         if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
         const input = document.getElementById("adminTargetIpInput");
-        const targetIp = String(input?.value || "").trim();
+        const targetIp = normalizeIp(input?.value);
         if (!targetIp) {
           showAdminFeedback("أدخل عنوان IP أولاً.", true);
           return;
@@ -2369,7 +2421,7 @@
       window.unbanTargetIpFromAdmin = async function() {
         if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
         const input = document.getElementById("adminTargetIpInput");
-        const targetIp = String(input?.value || "").trim();
+        const targetIp = normalizeIp(input?.value);
         if (!targetIp) {
           showAdminFeedback("أدخل عنوان IP لفك الحظر.", true);
           return;
@@ -2381,13 +2433,13 @@
       window.quickUnbanIp = async function(targetIp) {
         if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin() || !targetIp) return;
         await permanentlyUnbanIp(targetIp);
-        showAdminFeedback(`تم فك الحظر عن: ${targetIp}`);
+        showAdminFeedback(`تم فك الحظر عن: ${normalizeIp(targetIp)}`);
       };
 
       window.clear1hCooldownForIpFromAdmin = async function() {
         if (!isAdminUnlocked || !isCurrentIpAllowedForAdmin()) return;
         const input = document.getElementById("adminCooldownIpInput");
-        const targetIp = String(input?.value || "").trim();
+        const targetIp = normalizeIp(input?.value);
         if (!targetIp) {
           showAdminFeedback("أدخل عنوان IP لفك قفل الساعة.", true);
           return;
@@ -2518,27 +2570,39 @@
         syncDiscordVerifyReturnState();
         renderPcSoftwareList();
         renderRadioGrid();
-        syncAdminAccessByIp();
+
+        // Load banned IPs and client IP first so ban overlay applies immediately
         await Promise.allSettled([
           permanentlyUnbanIp("105.190.131.217"),
           permanentlyUnbanIp("160.176.70.84"),
-          fetchClientPublicIp(),
-          syncBannedIpsFromFirebase(),
+          syncBannedIpsFromFirebase()
+        ]);
+        applyIpBanRestrictionUi();
+
+        await fetchClientPublicIp();
+        await syncBannedIpsFromFirebase();
+        applyIpBanRestrictionUi();
+
+        if (isCurrentIpBanned()) return;
+
+        await Promise.allSettled([
           sync1hIpCooldownsFromFirebase(),
           syncLatestVisitorFromFirebase(),
           syncLatestProblemReporterFromFirebase()
         ]);
+
         syncAdminAccessByIp();
         renderLatestVisitorUi();
         renderLatestReporterUi();
         applyIpBanRestrictionUi();
         if (isCurrentIpBanned()) return;
+
         notifyVisitorEntered();
         syncProblemGmailUi();
         initGoogleSignInButton();
         syncRemoteProblemBannedList();
         setInterval(syncRemoteProblemBannedList, 10000);
-        setInterval(syncBannedIpsFromFirebase, 10000);
+        setInterval(syncBannedIpsFromFirebase, 5000);
         setInterval(sync1hIpCooldownsFromFirebase, 10000);
         setInterval(syncLatestVisitorFromFirebase, 10000);
         setInterval(syncLatestProblemReporterFromFirebase, 10000);
