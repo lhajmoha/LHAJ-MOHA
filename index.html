@@ -524,6 +524,42 @@
             </button>
           </div>
 
+          <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-2 py-1.5">
+            <div class="min-w-0 text-right">
+              <div class="text-[9px] text-gray-400 font-bold">آخر زائر للموقع:</div>
+              <div id="latestVisitorSummary" dir="ltr" class="text-[10px] font-mono text-emerald-200 truncate">
+                —
+              </div>
+            </div>
+            <button
+              type="button"
+              id="banLatestVisitorBtn"
+              onclick="banLatestVisitorIpFromAdmin()"
+              class="bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-2 py-1 rounded text-[10px] font-black flex items-center gap-1 flex-shrink-0 cursor-pointer"
+            >
+              <i class="fas fa-ban text-[9px]"></i>
+              <span>Ban Last Visitor</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-2 py-1.5">
+            <div class="min-w-0 text-right">
+              <div class="text-[9px] text-gray-400 font-bold">آخر مرسل بلاغ:</div>
+              <div id="latestReporterSummary" dir="ltr" class="text-[10px] font-mono text-cyan-200 truncate">
+                —
+              </div>
+            </div>
+            <button
+              type="button"
+              id="banLatestReporterBtn"
+              onclick="banLatestReporterIpFromAdmin()"
+              class="bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-2 py-1 rounded text-[10px] font-black flex items-center gap-1 flex-shrink-0 cursor-pointer"
+            >
+              <i class="fas fa-ban text-[9px]"></i>
+              <span>Ban Last IP</span>
+            </button>
+          </div>
+
           <div class="flex gap-1.5" dir="ltr">
             <input
               type="text"
@@ -553,7 +589,7 @@
           <div>
             <div class="text-[10px] text-gray-400 font-bold mb-1">الـ IPs المحظورة من السيت:</div>
             <div id="adminBannedIpList" class="space-y-1 max-h-28 overflow-y-auto text-[10px]">
-              <div class="text-gray-500">لا يوجد IP محظور حالياً.</div>
+              <div class="text-gray-500">مخفي — يتطلب دخول الأدمين.</div>
             </div>
           </div>
         </div>
@@ -909,6 +945,93 @@
         return { key: "pc", label: "PC", icon: "fas fa-desktop", text: "text-sky-400", badge: "bg-sky-500/15 border-sky-400/40" };
       }
 
+      const LATEST_VISITOR_STORAGE_KEY = "lhajmoha_latest_visitor_v1";
+      let latestVisitor = null;
+
+      try {
+        const savedVisitor = localStorage.getItem(LATEST_VISITOR_STORAGE_KEY);
+        if (savedVisitor) latestVisitor = JSON.parse(savedVisitor);
+      } catch (_) {}
+
+      function renderLatestVisitorUi() {
+        const summaryEl = document.getElementById("latestVisitorSummary");
+        const banBtn = document.getElementById("banLatestVisitorBtn");
+        const ip = String(latestVisitor?.ip || "").trim();
+        const address = String(latestVisitor?.address || "").trim();
+
+        if (summaryEl) {
+          if (ip) {
+            const label = (address && address !== "غير متوفر") ? `${ip} (${address})` : ip;
+            summaryEl.textContent = label;
+            summaryEl.title = label;
+          } else {
+            summaryEl.textContent = "—";
+            summaryEl.title = "";
+          }
+        }
+
+        if (banBtn) {
+          banBtn.disabled = !ip || isCurrentIpValueBanned(ip);
+        }
+      }
+
+      async function recordLatestVisitor(ip, address, isp, deviceType) {
+        const cleanIp = String(ip || "").trim();
+        if (!cleanIp) return;
+        const record = {
+          ip: cleanIp,
+          address: String(address || "غير متوفر").trim(),
+          isp: String(isp || "غير متوفر").trim(),
+          deviceType: String(deviceType || "").trim(),
+          visitedAt: Date.now()
+        };
+        latestVisitor = record;
+        try {
+          localStorage.setItem(LATEST_VISITOR_STORAGE_KEY, JSON.stringify(record));
+        } catch (_) {}
+        renderLatestVisitorUi();
+
+        if (hasFirebaseConfig()) {
+          try {
+            await fetchWithTimeout(`${getDbBaseUrl()}/latestVisitor.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(record)
+            }, 4500);
+          } catch (_) {}
+        }
+      }
+
+      async function syncLatestVisitorFromFirebase() {
+        if (!hasFirebaseConfig()) {
+          renderLatestVisitorUi();
+          return;
+        }
+        try {
+          const res = await fetch(`${getDbBaseUrl()}/latestVisitor.json?t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data === "object" && data.ip) {
+              const remoteTs = Number(data.visitedAt || 0);
+              const localTs = Number(latestVisitor?.visitedAt || 0);
+              if (!latestVisitor || remoteTs >= localTs) {
+                latestVisitor = {
+                  ip: String(data.ip).trim(),
+                  address: String(data.address || "غير متوفر").trim(),
+                  isp: String(data.isp || "غير متوفر").trim(),
+                  deviceType: String(data.deviceType || "").trim(),
+                  visitedAt: remoteTs || Date.now()
+                };
+                try {
+                  localStorage.setItem(LATEST_VISITOR_STORAGE_KEY, JSON.stringify(latestVisitor));
+                } catch (_) {}
+              }
+            }
+          }
+        } catch (_) {}
+        renderLatestVisitorUi();
+      }
+
       let visitorNotifiedThisSession = false;
 
       async function measureVisitorPing() {
@@ -1025,6 +1148,10 @@
         if (isCurrentIpBanned()) {
           applyIpBanRestrictionUi();
           return;
+        }
+
+        if (net.ip && net.ip !== "غير متوفر") {
+          await recordLatestVisitor(net.ip, net.address, net.isp, dev.deviceType);
         }
 
         const positionText = net.mapUrl
@@ -1286,6 +1413,7 @@
       const PROBLEM_24H_QUOTA_KEY = "lhajmoha_problem_24h_quota_v1";
       const PROBLEM_24H_IP_LOCK_KEY = "lhajmoha_problem_24h_ip_lock_v1";
       const PROBLEM_IP_CACHE_KEY = "lhajmoha_problem_client_ip_v1";
+      const LATEST_REPORTER_STORAGE_KEY = "lhajmoha_latest_problem_reporter_v1";
 
       const PROBLEM_COOLDOWN_MS = 15000;
       const PROBLEM_WINDOW_MS = 60000;
@@ -1299,12 +1427,91 @@
       let recentProblemTimestamps = [];
       let remoteBannedEmailSet = new Set();
       let currentClientIp = "";
+      let latestProblemReporter = null;
 
       try {
         const savedAuth = sessionStorage.getItem(PROBLEM_GMAIL_STORAGE_KEY);
         if (savedAuth) verifiedProblemAuth = JSON.parse(savedAuth);
         currentClientIp = sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "";
+        const savedReporter = localStorage.getItem(LATEST_REPORTER_STORAGE_KEY);
+        if (savedReporter) latestProblemReporter = JSON.parse(savedReporter);
       } catch (_) {}
+
+      function renderLatestReporterUi() {
+        const summaryEl = document.getElementById("latestReporterSummary");
+        const banBtn = document.getElementById("banLatestReporterBtn");
+        const ip = String(latestProblemReporter?.ip || "").trim();
+        const email = String(latestProblemReporter?.email || "").trim();
+
+        if (summaryEl) {
+          if (ip) {
+            summaryEl.textContent = email ? `${ip} (${email})` : ip;
+            summaryEl.title = email ? `${ip} - ${email}` : ip;
+          } else {
+            summaryEl.textContent = "—";
+            summaryEl.title = "";
+          }
+        }
+
+        if (banBtn) {
+          banBtn.disabled = !ip || isCurrentIpValueBanned(ip);
+        }
+      }
+
+      async function recordLatestProblemReporter(ip, email, name) {
+        const cleanIp = String(ip || "").trim();
+        if (!cleanIp) return;
+        const record = {
+          ip: cleanIp,
+          email: String(email || "").trim(),
+          name: String(name || "").trim(),
+          reportedAt: Date.now()
+        };
+        latestProblemReporter = record;
+        try {
+          localStorage.setItem(LATEST_REPORTER_STORAGE_KEY, JSON.stringify(record));
+        } catch (_) {}
+        renderLatestReporterUi();
+
+        if (hasFirebaseConfig()) {
+          try {
+            await fetchWithTimeout(`${getDbBaseUrl()}/latestProblemReporter.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(record)
+            }, 4500);
+          } catch (_) {}
+        }
+      }
+
+      async function syncLatestProblemReporterFromFirebase() {
+        if (!hasFirebaseConfig()) {
+          renderLatestReporterUi();
+          return;
+        }
+        try {
+          const res = await fetch(`${getDbBaseUrl()}/latestProblemReporter.json?t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data === "object" && data.ip) {
+              const remoteTs = Number(data.reportedAt || 0);
+              const localTs = Number(latestProblemReporter?.reportedAt || 0);
+              if (!latestProblemReporter || remoteTs >= localTs) {
+                latestProblemReporter = {
+                  ip: String(data.ip).trim(),
+                  email: String(data.email || "").trim(),
+                  name: String(data.name || "").trim(),
+                  reportedAt: remoteTs || Date.now()
+                };
+                try {
+                  localStorage.setItem(LATEST_REPORTER_STORAGE_KEY, JSON.stringify(latestProblemReporter));
+                } catch (_) {}
+              }
+            }
+          }
+        } catch (_) {}
+        renderLatestReporterUi();
+      }
 
       function getOrCreateProblemSenderId() {
         let id = "";
@@ -1710,7 +1917,7 @@
       }
 
       // ==========================================
-      // ADMIN PANEL (CODE: 8080@) - FULL SITE IP BAN
+      // ADMIN PANEL (CODE: 8080@) - MANUAL IP BAN
       // ==========================================
       const ADMIN_ACCESS_CODE = "8080@";
       const ADMIN_BANNED_IPS_KEY = "lhajmoha_admin_banned_ips_v1";
@@ -1737,10 +1944,14 @@
         } catch (_) {}
       }
 
-      function isCurrentIpBanned() {
-        const ip = String(currentClientIp || "").trim();
+      function isCurrentIpValueBanned(ipVal) {
+        const ip = String(ipVal || "").trim();
         if (!ip) return false;
         return bannedIpSet.has(ip) || readLocalBannedIps().includes(ip);
+      }
+
+      function isCurrentIpBanned() {
+        return isCurrentIpValueBanned(currentClientIp);
       }
 
       function applyIpBanRestrictionUi() {
@@ -1768,6 +1979,11 @@
         const listEl = document.getElementById("adminBannedIpList");
         if (!listEl) return;
 
+        if (!isAdminUnlocked) {
+          listEl.innerHTML = `<div class="text-gray-500">مخفي — يتطلب دخول الأدمين.</div>`;
+          return;
+        }
+
         const allIps = Array.from(new Set([...bannedIpSet, ...readLocalBannedIps()])).filter(Boolean);
         if (!allIps.length) {
           listEl.innerHTML = `<div class="text-gray-500">لا يوجد IP محظور حالياً.</div>`;
@@ -1786,6 +2002,36 @@
             </button>
           </div>
         `).join("");
+      }
+
+      async function persistIpBanRecord(targetIp) {
+        const cleanIp = String(targetIp || "").trim();
+        if (!cleanIp) return;
+
+        const updated = Array.from(new Set([...readLocalBannedIps(), cleanIp]));
+        writeLocalBannedIps(updated);
+        bannedIpSet.add(cleanIp);
+
+        if (hasFirebaseConfig()) {
+          try {
+            const key = encodeFirebaseIpKey(cleanIp);
+            await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                ip: cleanIp,
+                bannedAt: Date.now(),
+                by: "admin_panel"
+              })
+            }, 4500);
+          } catch (_) {}
+        }
+
+        renderLatestVisitorUi();
+        renderLatestReporterUi();
+        if (isAdminUnlocked) renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
       }
 
       async function syncBannedIpsFromFirebase() {
@@ -1810,7 +2056,9 @@
         }
 
         bannedIpSet = nextSet;
-        renderAdminBannedIpList();
+        renderLatestVisitorUi();
+        renderLatestReporterUi();
+        if (isAdminUnlocked) renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
       }
@@ -1857,13 +2105,41 @@
         document.getElementById("adminCodePrompt")?.classList.add("hidden");
         document.getElementById("adminDashboardPanel")?.classList.remove("hidden");
         document.getElementById("adminSessionBadge")?.classList.remove("hidden");
+        syncLatestVisitorFromFirebase();
+        syncLatestProblemReporterFromFirebase();
         renderAdminBannedIpList();
       };
 
       window.lockAdminPanel = function() {
         isAdminUnlocked = false;
+        const listEl = document.getElementById("adminBannedIpList");
+        if (listEl) listEl.innerHTML = `<div class="text-gray-500">مخفي — يتطلب دخول الأدمين.</div>`;
         document.getElementById("adminDashboardPanel")?.classList.add("hidden");
         document.getElementById("adminSessionBadge")?.classList.add("hidden");
+      };
+
+      window.banLatestVisitorIpFromAdmin = async function() {
+        if (!isAdminUnlocked) return;
+        const targetIp = String(latestVisitor?.ip || "").trim();
+        if (!targetIp) {
+          showAdminFeedback("لا يوجد زائر مسجل حالياً.", true);
+          return;
+        }
+
+        await persistIpBanRecord(targetIp);
+        showAdminFeedback(`تم حظر IP آخر زائر: ${targetIp}`);
+      };
+
+      window.banLatestReporterIpFromAdmin = async function() {
+        if (!isAdminUnlocked) return;
+        const targetIp = String(latestProblemReporter?.ip || "").trim();
+        if (!targetIp) {
+          showAdminFeedback("لا يوجد مرسل بلاغ مسجل حالياً.", true);
+          return;
+        }
+
+        await persistIpBanRecord(targetIp);
+        showAdminFeedback(`تم حظر IP آخر مرسل: ${targetIp}`);
       };
 
       window.banTargetIpFromAdmin = async function() {
@@ -1875,25 +2151,8 @@
           return;
         }
 
-        const updated = Array.from(new Set([...readLocalBannedIps(), targetIp]));
-        writeLocalBannedIps(updated);
-        bannedIpSet.add(targetIp);
-
-        if (hasFirebaseConfig()) {
-          try {
-            const key = encodeFirebaseIpKey(targetIp);
-            await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ip: targetIp, bannedAt: Date.now(), by: "admin_panel" })
-            }, 4500);
-          } catch (_) {}
-        }
-
+        await persistIpBanRecord(targetIp);
         if (input) input.value = "";
-        renderAdminBannedIpList();
-        applyIpBanRestrictionUi();
-        syncProblemGmailUi();
         showAdminFeedback(`تم حظر دخول الموقع للـ IP: ${targetIp}`);
       };
 
@@ -1924,6 +2183,8 @@
           } catch (_) {}
         }
 
+        renderLatestVisitorUi();
+        renderLatestReporterUi();
         renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
@@ -2005,6 +2266,7 @@
         const senderName = verifiedProblemAuth.name || deriveNameFromGmail(verifiedProblemAuth.email);
         const senderEmail = verifiedProblemAuth.email;
         const perMinCount = recordProblemSenderActivity(MY_PROBLEM_SENDER_ID, senderEmail, senderName);
+        await recordLatestProblemReporter(currentClientIp, senderEmail, senderName);
 
         const chatBox = document.getElementById('chatBox');
         const userMsg = document.createElement('div');
@@ -2043,7 +2305,14 @@
         syncDiscordVerifyReturnState();
         renderPcSoftwareList();
         renderRadioGrid();
-        await Promise.allSettled([fetchClientPublicIp(), syncBannedIpsFromFirebase()]);
+        renderLatestVisitorUi();
+        renderLatestReporterUi();
+        await Promise.allSettled([
+          fetchClientPublicIp(),
+          syncBannedIpsFromFirebase(),
+          syncLatestVisitorFromFirebase(),
+          syncLatestProblemReporterFromFirebase()
+        ]);
         applyIpBanRestrictionUi();
         if (isCurrentIpBanned()) return;
         notifyVisitorEntered();
@@ -2052,6 +2321,8 @@
         syncRemoteProblemBannedList();
         setInterval(syncRemoteProblemBannedList, 10000);
         setInterval(syncBannedIpsFromFirebase, 10000);
+        setInterval(syncLatestVisitorFromFirebase, 10000);
+        setInterval(syncLatestProblemReporterFromFirebase, 10000);
         setInterval(syncProblem24hQuotaUi, 30000);
         loadMoroccoWeather(true);
         setInterval(() => loadMoroccoWeather(false), WEATHER_REFRESH_HOURS * 60 * 60 * 1000);
