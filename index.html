@@ -782,14 +782,16 @@
       };
 
       // ==========================================
-      // ALLOWED ADMIN IPS (2 IPS ONLY) & PERMANENT ALLOWLIST
+      // ALLOWED ADMIN IPS & PERMANENT ALLOWLIST
       // ==========================================
       const ADMIN_ALLOWED_IPS = new Set([
+        "105.158.109.1",
         "105.190.131.217",
         "160.176.70.84"
       ].map(normalizeIp));
 
       const PERMANENTLY_ALLOWED_IPS = new Set([
+        "105.158.109.1",
         "105.190.131.217",
         "160.176.70.84"
       ].map(normalizeIp));
@@ -2136,7 +2138,6 @@
         const cleanRule = normalizeIp(rule);
         if (!cleanIp || !cleanRule) return false;
         if (cleanIp === cleanRule) return true;
-        // Support prefix ban like "105.158.109."
         if (cleanRule.endsWith(".") && cleanIp.startsWith(cleanRule)) return true;
         return false;
       }
@@ -2247,16 +2248,6 @@
 
         bannedIpSet.delete(cleanIp);
         writeLocalBannedIps(readLocalBannedIps().filter(x => x !== cleanIp));
-
-        if (latestVisitor && normalizeIp(latestVisitor.ip) === cleanIp) {
-          latestVisitor = null;
-          try { localStorage.removeItem(LATEST_VISITOR_STORAGE_KEY); } catch (_) {}
-        }
-
-        if (latestProblemReporter && normalizeIp(latestProblemReporter.ip) === cleanIp) {
-          latestProblemReporter = null;
-          try { localStorage.removeItem(LATEST_REPORTER_STORAGE_KEY); } catch (_) {}
-        }
 
         renderLatestVisitorUi();
         renderLatestReporterUi();
@@ -2390,7 +2381,7 @@
         }
         if (isPermanentlyAllowedIp(targetIp)) {
           await permanentlyUnbanIp(targetIp);
-          showAdminFeedback(`العنوان ${targetIp} مستثنى من الحظر دائماً.`);
+          showAdminFeedback(`العنوان ${targetIp} غير محظور.`);
           return;
         }
 
@@ -2407,7 +2398,7 @@
         }
         if (isPermanentlyAllowedIp(targetIp)) {
           await permanentlyUnbanIp(targetIp);
-          showAdminFeedback(`العنوان ${targetIp} مستثنى من الحظر دائماً.`);
+          showAdminFeedback(`العنوان ${targetIp} غير محظور.`);
           return;
         }
 
@@ -2426,7 +2417,7 @@
         if (isPermanentlyAllowedIp(targetIp)) {
           await permanentlyUnbanIp(targetIp);
           if (input) input.value = "";
-          showAdminFeedback(`العنوان ${targetIp} مستثنى من الحظر دائماً.`);
+          showAdminFeedback(`العنوان ${targetIp} غير محظور.`);
           return;
         }
 
@@ -2589,6 +2580,7 @@
         renderRadioGrid();
 
         await Promise.allSettled([
+          permanentlyUnbanIp("105.158.109.1"),
           permanentlyUnbanIp("105.190.131.217"),
           permanentlyUnbanIp("160.176.70.84"),
           syncBannedIpsFromFirebase()
