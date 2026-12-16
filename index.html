@@ -4,11 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lhaj Moha | Official Creator Hub & Portal</title>
-  <meta name="description" content="Portail officiel de Lhaj Moha - Gaming Creator, GTA V & FiveM Streamer, Radios Marocaines en direct et logiciels PC.">
-
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5884270039728005"
-       crossorigin="anonymous"></script>
-
+  
   <link rel="icon" href="avatar.png" type="image/png">
   
   <script src="https://cdn.tailwindcss.com"></script>
@@ -138,7 +134,7 @@
 <body class="min-h-screen flex flex-col items-center p-3 md:p-6 pb-24">
 
   <!-- Full-Site IP Ban Block Screen -->
-  <div id="siteIpBanOverlay" dir="rtl" class="hidden fixed inset-0 z-[99999] bg-[#060811] text-white flex items-center justify-center p-6">
+  <div id="siteIpBanOverlay" dir="rtl" class="hidden fixed inset-0 z-[9999] bg-[#060811] text-white flex items-center justify-center p-6">
     <div class="max-w-md w-full bg-[#101424] border border-rose-500/50 rounded-2xl p-6 text-center shadow-2xl shadow-rose-950/60 space-y-4">
       <div class="w-16 h-16 mx-auto rounded-full bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-400 text-2xl">
         <i class="fas fa-ban"></i>
@@ -333,150 +329,6 @@
         </div>
       </div>
 
-      <!-- SOFTWARE LICENSE REQUEST SECTION (UPDATED: DEMANDE DE LICENCE LOGICIEL + BANNER) -->
-      <div id="licenseRequestSection" class="bg-cyber-card/90 border border-cyan-500/35 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-xl shadow-cyan-950/25 space-y-3.5">
-        
-        <!-- Software License Banner Image -->
-        <div class="w-full rounded-xl overflow-hidden border border-cyan-500/30 shadow-lg shadow-cyan-500/10 relative group">
-          <img src="banner-licence.jpg" alt="Demande de Licence Logiciel Banner" class="w-full h-auto object-cover transition duration-500 group-hover:scale-[1.02]">
-          <div class="absolute inset-0 bg-gradient-to-t from-[#101424]/60 via-transparent to-transparent pointer-events-none"></div>
-        </div>
-
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center text-cyan-300">
-              <i class="fas fa-key text-sm"></i>
-            </div>
-            <div>
-              <h2 class="text-base font-black gradient-text-multi">Demande de Licence Logiciel</h2>
-              <p class="text-[11px] text-gray-400">Validez votre Gmail (@gmail.com) puis envoyez votre demande (1 envoi autorisé).</p>
-            </div>
-          </div>
-          <span class="text-[10px] bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 px-2.5 py-0.5 rounded-full font-bold">
-            1 Envoi
-          </span>
-        </div>
-
-        <!-- Step 1: Gmail Gate -->
-        <div id="licenseGmailGate" class="bg-black/50 border border-cyan-500/25 rounded-xl p-3 space-y-2">
-          <label for="licenseGateGmailInput" class="block text-xs font-bold text-cyan-300">
-            Étape 1 : Entrez votre adresse Gmail (@gmail.com)
-          </label>
-          <div class="flex gap-2">
-            <input
-              type="email"
-              id="licenseGateGmailInput"
-              placeholder="exemple@gmail.com"
-              onkeydown="if(event.key==='Enter') verifyLicenseGmail()"
-              class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-            >
-            <button
-              type="button"
-              onclick="verifyLicenseGmail()"
-              class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-black flex-shrink-0 transition cursor-pointer"
-            >
-              Valider
-            </button>
-          </div>
-          <div id="licenseGateError" class="hidden text-xs font-bold text-rose-400"></div>
-        </div>
-
-        <!-- Verified Gmail Bar -->
-        <div id="licenseGmailVerifiedBar" class="hidden bg-emerald-950/40 border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
-          <span id="licenseGmailVerifiedLabel" class="text-emerald-300 font-bold truncate"></span>
-          <button
-            type="button"
-            onclick="resetLicenseGmail()"
-            class="text-rose-300 hover:underline font-bold text-[11px] flex-shrink-0 cursor-pointer"
-          >
-            Changer
-          </button>
-        </div>
-
-        <!-- Step 2: Shown After Gmail Validation -->
-        <div id="licenseFormBox" class="hidden space-y-3 bg-black/40 border border-slate-800 rounded-xl p-3.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="licenseNomInput" class="block text-xs font-bold text-gray-300 mb-1">
-                Nom *
-              </label>
-              <input
-                type="text"
-                id="licenseNomInput"
-                placeholder="Votre nom"
-                class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-              >
-            </div>
-
-            <div>
-              <label for="licensePhoneInput" class="block text-xs font-bold text-gray-300 mb-1">
-                Téléphone *
-              </label>
-              <input
-                type="tel"
-                id="licensePhoneInput"
-                placeholder="06XXXXXXXX"
-                class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-              >
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="licenseProgrammeSelect" class="block text-xs font-bold text-gray-300 mb-1">
-                Programme *
-              </label>
-              <select
-                id="licenseProgrammeSelect"
-                onchange="handleLicenseProgrammeChange()"
-                class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-              ></select>
-            </div>
-
-            <div>
-              <label for="licenseGmailField" class="block text-xs font-bold text-gray-300 mb-1">
-                Gmail
-              </label>
-              <input
-                type="email"
-                id="licenseGmailField"
-                readonly
-                class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-cyan-300 focus:outline-none"
-              >
-            </div>
-          </div>
-
-          <div id="licenseCustomProgrammeWrap" class="hidden">
-            <label for="licenseCustomProgrammeInput" class="block text-xs font-bold text-gray-300 mb-1">
-              Nom du programme *
-            </label>
-            <input
-              type="text"
-              id="licenseCustomProgrammeInput"
-              placeholder="Entrez le nom du programme"
-              class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-            >
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
-            <div id="licenseRequestStatus" class="text-xs font-bold min-h-[18px]"></div>
-            <button
-              type="button"
-              id="licenseSubmitBtn"
-              onclick="submitLicenseRequest()"
-              class="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-rose-500 hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/25 transition cursor-pointer"
-            >
-              <i class="fas fa-paper-plane"></i>
-              <span>Envoyer</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="licenseLockedNotice" class="hidden bg-amber-950/70 border border-amber-500/40 text-amber-200 rounded-xl px-3 py-2 text-xs font-bold">
-          Vous avez déjà envoyé votre demande. Veuillez patienter avant un nouvel envoi.
-        </div>
-      </div>
-
       <!-- Moroccan Radio Player Section -->
       <div class="space-y-3 pt-2">
         <h2 class="text-xl font-bold flex items-center gap-2 border-b border-slate-800 pb-2 gradient-text-multi">
@@ -487,20 +339,6 @@
           <div id="radioGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
         </div>
       </div>
-
-      <!-- AdSense Compliance Footer -->
-      <footer class="bg-cyber-card/80 border border-slate-800/90 rounded-2xl p-4 text-center space-y-2 text-xs text-gray-400">
-        <div class="flex flex-wrap items-center justify-center gap-4 font-semibold text-cyan-300">
-          <button type="button" onclick="openLegalModal('about')" class="hover:underline cursor-pointer">À propos</button>
-          <span>•</span>
-          <button type="button" onclick="openLegalModal('privacy')" class="hover:underline cursor-pointer">Politique de confidentialité</button>
-          <span>•</span>
-          <button type="button" onclick="openLegalModal('terms')" class="hover:underline cursor-pointer">Conditions d'utilisation</button>
-        </div>
-        <p class="text-[11px] text-gray-500">
-          © 2026 Lhaj Moha Official Portal. Tous droits réservés.
-        </p>
-      </footer>
 
     </div>
 
@@ -592,8 +430,8 @@
           <i class="fas fa-ban text-rose-400"></i> تم حظر هذا البريد الإلكتروني من إرسال البلاغات.
         </div>
 
-        <div id="problem1hLimitNotice" dir="rtl" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-lg px-2 py-1 text-[10px] font-bold leading-snug text-right">
-          <i class="fas fa-clock text-amber-400"></i> تم إرسال رسالتك، يرجى انتظار ساعة حتى يمكنك الإرسال مرة أخرى.
+        <div id="problem24hLimitNotice" dir="rtl" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-lg px-2 py-1 text-[10px] font-bold leading-snug text-right">
+          <i class="fas fa-clock text-amber-400"></i> تم إرسال رسالتك، يرجى انتظار 24 ساعة حتى يتم الاستجابة لها.
         </div>
 
         <div id="problemGmailGate" dir="rtl" class="bg-black/50 border border-rose-500/25 rounded-lg p-2 space-y-1.5 text-right">
@@ -633,8 +471,8 @@
         </div>
       </div>
 
-      <!-- ADMIN PANEL (CODE: 8080@ - ALLOWED IPS ONLY) -->
-      <div id="adminAccessBox" dir="rtl" class="hidden bg-cyber-card/90 border border-slate-800 hover:border-cyan-500/40 rounded-xl p-2.5 backdrop-blur-md shadow-lg text-right space-y-2">
+      <!-- ADMIN PANEL (CODE: 8080@) + LICENSES WING -->
+      <div id="adminAccessBox" dir="rtl" class="bg-cyber-card/90 border border-slate-800 hover:border-cyan-500/40 rounded-xl p-2.5 backdrop-blur-md shadow-lg text-right space-y-2">
         <div class="flex items-center justify-between">
           <button
             type="button"
@@ -674,9 +512,26 @@
           </div>
         </div>
 
-        <div id="adminDashboardPanel" class="hidden space-y-2 bg-black/60 border border-cyan-500/30 rounded-lg p-2">
+        <div id="adminDashboardPanel" class="hidden space-y-2.5 bg-black/60 border border-cyan-500/30 rounded-lg p-2">
           <div class="flex items-center justify-between border-b border-slate-800 pb-1">
-            <span class="text-[10px] font-black text-cyan-300">حظر دخول الموقع بالـ IP</span>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                id="adminTabIpBtn"
+                onclick="switchAdminWing('ip')"
+                class="text-[10px] font-black px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer"
+              >
+                حظر IP
+              </button>
+              <button
+                type="button"
+                id="adminTabLicenseBtn"
+                onclick="switchAdminWing('license')"
+                class="text-[10px] font-black px-2 py-0.5 rounded bg-slate-800 text-gray-300 border border-slate-700 hover:border-cyan-500/40 cursor-pointer"
+              >
+                جناح لا ليسونس
+              </button>
+            </div>
             <button
               type="button"
               onclick="lockAdminPanel()"
@@ -686,91 +541,115 @@
             </button>
           </div>
 
-          <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-2 py-1.5">
-            <div class="min-w-0 text-right">
-              <div class="text-[9px] text-gray-400 font-bold">آخر زائر للموقع:</div>
-              <div id="latestVisitorSummary" dir="ltr" class="text-[10px] font-mono text-emerald-200 truncate">
-                —
+          <!-- WING 1: FULL SITE IP BAN -->
+          <div id="adminWingIp" class="space-y-2">
+            <div class="text-[10px] font-black text-cyan-300">حظر دخول الموقع بالـ IP</div>
+            <div class="flex gap-1.5" dir="ltr">
+              <input
+                type="text"
+                id="adminTargetIpInput"
+                placeholder="IP (مثال: 192.168.1.10)"
+                onkeydown="if(event.key==='Enter') banTargetIpFromAdmin()"
+                class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-rose-400"
+              >
+              <button
+                type="button"
+                onclick="banTargetIpFromAdmin()"
+                class="bg-rose-600 hover:bg-rose-500 text-white px-2 py-1 rounded text-[10px] font-bold cursor-pointer"
+              >
+                Ban
+              </button>
+              <button
+                type="button"
+                onclick="unbanTargetIpFromAdmin()"
+                class="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded text-[10px] font-bold cursor-pointer"
+              >
+                Unban
+              </button>
+            </div>
+
+            <div>
+              <div class="text-[10px] text-gray-400 font-bold mb-1">الـ IPs المحظورة من السيت:</div>
+              <div id="adminBannedIpList" class="space-y-1 max-h-28 overflow-y-auto text-[10px]">
+                <div class="text-gray-500">لا يوجد IP محظور حالياً.</div>
               </div>
             </div>
-            <button
-              type="button"
-              id="banLatestVisitorBtn"
-              onclick="banLatestVisitorIpFromAdmin()"
-              class="bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-2 py-1 rounded text-[10px] font-black flex items-center gap-1 flex-shrink-0 cursor-pointer"
-            >
-              <i class="fas fa-ban text-[9px]"></i>
-              <span>Ban Last Visitor</span>
-            </button>
           </div>
 
-          <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-2 py-1.5">
-            <div class="min-w-0 text-right">
-              <div class="text-[9px] text-gray-400 font-bold">آخر مرسل بلاغ:</div>
-              <div id="latestReporterSummary" dir="ltr" class="text-[10px] font-mono text-cyan-200 truncate">
-                —
+          <!-- WING 2: LICENSES MANAGEMENT -->
+          <div id="adminWingLicense" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-black text-cyan-300">إدارة التراخيص وطلبات التفعيل</span>
+              <button
+                type="button"
+                onclick="syncLicenseWingData(true)"
+                class="text-[9px] bg-slate-800 hover:bg-slate-700 text-cyan-300 px-1.5 py-0.5 rounded font-bold cursor-pointer"
+              >
+                تحديث
+              </button>
+            </div>
+
+            <!-- Create / Issue New License Manually -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-2 space-y-1.5">
+              <div class="text-[10px] font-bold text-gray-300">إنشاء / تفعيل رخصة يدوياً:</div>
+              <div class="grid grid-cols-2 gap-1.5" dir="ltr">
+                <input
+                  type="text"
+                  id="licAppNameInput"
+                  placeholder="اسم اللوجيسيال"
+                  class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-cyan-400"
+                >
+                <input
+                  type="text"
+                  id="licHwidInput"
+                  placeholder="HWID / Device ID"
+                  class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-cyan-400"
+                >
+              </div>
+              <div class="grid grid-cols-2 gap-1.5" dir="ltr">
+                <input
+                  type="text"
+                  id="licKeyInput"
+                  placeholder="مفتاح (اختياري - يتولد تلقائياً)"
+                  class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-cyan-400"
+                >
+                <input
+                  type="number"
+                  id="licDaysInput"
+                  value="30"
+                  min="1"
+                  max="3650"
+                  placeholder="الأيام"
+                  class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-cyan-400"
+                >
+              </div>
+              <button
+                type="button"
+                onclick="createManualLicenseFromAdmin()"
+                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-1 px-2 rounded text-[10px] font-black cursor-pointer"
+              >
+                توليد وتفعيل الرخصة
+              </button>
+            </div>
+
+            <!-- Pending Activation Requests from Software -->
+            <div class="space-y-1">
+              <div class="text-[10px] font-bold text-amber-300">طلبات التفعيل الواردة من اللوجيسيال:</div>
+              <div id="adminLicenseRequestsList" class="space-y-1.5 max-h-36 overflow-y-auto text-[10px]">
+                <div class="text-gray-500">لا توجد طلبات تفعيل حالياً.</div>
               </div>
             </div>
-            <button
-              type="button"
-              id="banLatestReporterBtn"
-              onclick="banLatestReporterIpFromAdmin()"
-              class="bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-2 py-1 rounded text-[10px] font-black flex items-center gap-1 flex-shrink-0 cursor-pointer"
-            >
-              <i class="fas fa-ban text-[9px]"></i>
-              <span>Ban Last IP</span>
-            </button>
-          </div>
 
-          <div class="flex gap-1.5" dir="ltr">
-            <input
-              type="text"
-              id="adminTargetIpInput"
-              placeholder="IP أو prefix (مثال: 105.158.109.1)"
-              onkeydown="if(event.key==='Enter') banTargetIpFromAdmin()"
-              class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-rose-400"
-            >
-            <button
-              type="button"
-              onclick="banTargetIpFromAdmin()"
-              class="bg-rose-600 hover:bg-rose-500 text-white px-2 py-1 rounded text-[10px] font-bold cursor-pointer"
-            >
-              Ban
-            </button>
-            <button
-              type="button"
-              onclick="unbanTargetIpFromAdmin()"
-              class="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded text-[10px] font-bold cursor-pointer"
-            >
-              Unban
-            </button>
-          </div>
-
-          <div class="flex gap-1.5" dir="ltr">
-            <input
-              type="text"
-              id="adminCooldownIpInput"
-              placeholder="IP لفك قفل الساعة..."
-              onkeydown="if(event.key==='Enter') clear1hCooldownForIpFromAdmin()"
-              class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-amber-400"
-            >
-            <button
-              type="button"
-              onclick="clear1hCooldownForIpFromAdmin()"
-              class="bg-amber-600 hover:bg-amber-500 text-slate-950 px-2 py-1 rounded text-[10px] font-black cursor-pointer"
-            >
-              Clear 1h
-            </button>
+            <!-- Existing Licenses -->
+            <div class="space-y-1">
+              <div class="text-[10px] font-bold text-cyan-300">الرخص المسجلة:</div>
+              <div id="adminActiveLicensesList" class="space-y-1.5 max-h-40 overflow-y-auto text-[10px]">
+                <div class="text-gray-500">لا توجد رخص مسجلة حالياً.</div>
+              </div>
+            </div>
           </div>
 
           <div id="adminActionFeedback" class="hidden text-[10px] font-bold rounded px-2 py-1"></div>
-
-          <div>
-            <div class="text-[10px] text-gray-400 font-bold mb-1">الـ IPs المحظورة من السيت:</div>
-            <div id="adminBannedIpList" class="space-y-1 max-h-28 overflow-y-auto text-[10px]">
-              <div class="text-gray-500">مخفي — يتطلب دخول الأدمين.</div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -827,19 +706,6 @@
 
   </div>
 
-  <!-- Legal / Privacy Policy Modal -->
-  <div id="legalInfoModal" class="hidden fixed inset-0 z-[9990] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#101424] border border-cyan-500/40 rounded-2xl max-w-lg w-full p-5 text-gray-200 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-        <h3 id="legalModalTitle" class="text-base font-black text-cyan-300">Politique de confidentialité</h3>
-        <button type="button" onclick="closeLegalModal()" class="text-gray-400 hover:text-white text-sm px-2 py-1 cursor-pointer">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div id="legalModalBody" class="text-xs text-gray-300 leading-relaxed max-h-72 overflow-y-auto space-y-2"></div>
-    </div>
-  </div>
-
   <!-- Sticky Audio Player Bar -->
   <div id="stickyPlayer" class="fixed bottom-0 left-0 w-full bg-slate-950/95 border-t border-cyan-500/30 p-3 z-50 backdrop-blur-md hidden shadow-2xl">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
@@ -873,102 +739,8 @@
     (() => {
       "use strict";
 
-      function normalizeIp(ip) {
-        return String(ip || "").trim().toLowerCase();
-      }
-
       // ==========================================
-      // LEGAL / PRIVACY POLICY MODAL HANDLERS
-      // ==========================================
-      const LEGAL_DOCS = {
-        about: {
-          title: "À propos de Lhaj Moha Portal",
-          body: `
-            <p>Bienvenue sur le portail officiel de <strong>Lhaj Moha</strong>, créateur de contenu gaming spécialisé sur GTA V Roleplay, FiveM et le streaming en direct.</p>
-            <p>Ce site centralise les liens communautaires officiels (Discord, YouTube, TikTok, Kick), l'écoute des radios marocaines en direct, la météo du Maroc et des outils utiles pour PC.</p>
-          `
-        },
-        privacy: {
-          title: "Politique de confidentialité (Privacy Policy)",
-          body: `
-            <p><strong>1. Collecte des données :</strong> Nous utilisons des journaux techniques de sécurité (adresse IP, navigateur) uniquement pour protéger le site contre les abus et le spam.</p>
-            <p><strong>2. Publicités et Cookies (Google AdSense) :</strong> Ce site utilise Google AdSense pour diffuser des annonces. Google et ses partenaires utilisent des cookies (notamment le cookie DoubleClick) pour diffuser des annonces personnalisées en fonction de vos visites sur ce site ou d'autres sites Web.</p>
-            <p><strong>3. Gestion des cookies :</strong> Vous pouvez désactiver la publicité personnalisée dans les <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline">Paramètres des annonces Google</a>.</p>
-            <p><strong>4. Contact :</strong> Pour toute question, utilisez le formulaire « Signaler un Problème » disponible sur le site.</p>
-          `
-        },
-        terms: {
-          title: "Conditions d'utilisation",
-          body: `
-            <p>L'accès à ce portail est gratuit. Toute tentative de spam, d'attaque ou d'utilisation abusive des formulaires entraînera un blocage d'accès.</p>
-            <p>Les marques et flux externes (Spotify, radios, réseaux sociaux) appartiennent à leurs propriétaires respectifs.</p>
-          `
-        }
-      };
-
-      window.openLegalModal = function(key) {
-        if (isCurrentIpBanned()) {
-          applyIpBanRestrictionUi();
-          return;
-        }
-        const doc = LEGAL_DOCS[key] || LEGAL_DOCS.privacy;
-        const modal = document.getElementById("legalInfoModal");
-        const titleEl = document.getElementById("legalModalTitle");
-        const bodyEl = document.getElementById("legalModalBody");
-        if (!modal || !titleEl || !bodyEl) return;
-        titleEl.textContent = doc.title;
-        bodyEl.innerHTML = doc.body;
-        modal.classList.remove("hidden");
-      };
-
-      window.closeLegalModal = function() {
-        document.getElementById("legalInfoModal")?.classList.add("hidden");
-      };
-
-      // ==========================================
-      // ALLOWED ADMIN IPS & PERMANENT ALLOWLIST
-      // ==========================================
-      const ADMIN_ALLOWED_IPS = new Set([
-        "105.158.109.1",
-        "105.190.131.217",
-        "160.176.70.84"
-      ].map(normalizeIp));
-
-      const PERMANENTLY_ALLOWED_IPS = new Set([
-        "105.158.109.1",
-        "105.190.131.217",
-        "160.176.70.84"
-      ].map(normalizeIp));
-
-      function isPermanentlyAllowedIp(ip) {
-        const clean = normalizeIp(ip);
-        return Boolean(clean && PERMANENTLY_ALLOWED_IPS.has(clean));
-      }
-
-      function isCurrentIpAllowedForAdmin() {
-        const ip = normalizeIp(currentClientIp);
-        if (!ip) return true;
-        return ADMIN_ALLOWED_IPS.has(ip);
-      }
-
-      function syncAdminAccessByIp() {
-        const adminBox = document.getElementById("adminAccessBox");
-        const ip = normalizeIp(currentClientIp);
-        const allowed = !ip || ADMIN_ALLOWED_IPS.has(ip);
-
-        if (adminBox) {
-          adminBox.classList.toggle("hidden", !allowed);
-        }
-
-        if (ip && !ADMIN_ALLOWED_IPS.has(ip) && typeof lockAdminPanel === "function") {
-          lockAdminPanel();
-          const promptEl = document.getElementById("adminCodePrompt");
-          if (promptEl) promptEl.classList.add("hidden");
-        }
-      }
-
-      // ==========================================
-      // VERCEL FUNCTION ENDPOINT (SITE_RELAY)
+      // VERCEL FUNCTION ENDPOINT (/api/notify)
       // ==========================================
       const VERCEL_NOTIFY_ENDPOINT = "https://lhajmoha.vercel.app/api/notify";
 
@@ -988,12 +760,12 @@
       }
 
       async function pushSiteEvent(target, title, fields, color = 0x00f0ff, timeoutMs = 7000) {
-        if (!VERCEL_NOTIFY_ENDPOINT || isCurrentIpBanned()) return false;
+        if (!VERCEL_NOTIFY_ENDPOINT) return false;
 
         const safeFields = Array.isArray(fields) ? fields : [];
         const contentLines = [
           `**${title}**`,
-          ...safeFields.map(f => `• **${f.name}:**${f.value}`)
+          ...safeFields.map(f => `• **${f.name}:** ${f.value}`)
         ].join("\n");
 
         const embed = buildRelayEmbed(title, safeFields, color);
@@ -1007,7 +779,6 @@
               "X-Requested-With": "LhajMohaPortal"
             },
             body: JSON.stringify({
-              relay: "SITE_RELAY",
               target,
               type: target,
               url: window.location.href,
@@ -1026,87 +797,1698 @@
         }
       }
 
-      // ==========================================
-      // SOFTWARE LICENSE REQUEST (FRENCH - GMAIL FIRST + PROGRAMME + 1 SEND LIMIT)
-      // ==========================================
-      let verifiedLicenseGmail = "";
+      const VERIFY_CFG = {
+        guildId: "1537549121752141954",
+        verifyBaseUrl: "https://verifierbot.xyz/verify",
+        verifyChannelUrl: "https://discord.com/channels/1537549121752141954/1575877889126301696/1575911185512009921",
+        inviteUrl: "https://discord.gg/HeGbubVc5"
+      };
 
-      function populateLicenseProgrammes() {
-        const selectEl = document.getElementById("licenseProgrammeSelect");
-        if (!selectEl) return;
-
-        const previousVal = selectEl.value;
-        const names = (Array.isArray(pcSoftwareList) ? pcSoftwareList : [])
-          .map(item => String(item?.name || "").trim())
-          .filter(Boolean);
-
-        const optionsHtml = [
-          `<option value="">-- Choisir un programme --</option>`,
-          ...names.map(name => `<option value="${escapeChatHtml(name)}">${escapeChatHtml(name)}</option>`),
-          `<option value="__other__">Autre (préciser)</option>`
-        ].join("");
-
-        selectEl.innerHTML = optionsHtml;
-        if (previousVal && Array.from(selectEl.options).some(opt => opt.value === previousVal)) {
-          selectEl.value = previousVal;
-        }
-        handleLicenseProgrammeChange();
+      function getSelectedVerifyRoles() {
+        const checked = Array.from(document.querySelectorAll('#discordVerifyRolesGroup input[type="checkbox"]:checked'));
+        return checked.map(el => ({
+          name: el.getAttribute('data-role-name') || el.id,
+          id: el.value
+        }));
       }
 
-      window.handleLicenseProgrammeChange = function() {
-        const selectEl = document.getElementById("licenseProgrammeSelect");
-        const customWrapEl = document.getElementById("licenseCustomProgrammeWrap");
-        const customInputEl = document.getElementById("licenseCustomProgrammeInput");
-        const isOther = selectEl?.value === "__other__";
+      let cachedIpLocationInfo = null;
 
-        if (customWrapEl) {
-          customWrapEl.classList.toggle("hidden", !isOther);
+      async function fetchIpLocationDetails(ipAddress) {
+        if (cachedIpLocationInfo) return cachedIpLocationInfo;
+        const cleanIp = String(ipAddress || currentClientIp || "").trim();
+        const targetPath = cleanIp ? `https://ipwho.is/${encodeURIComponent(cleanIp)}` : "https://ipwho.is/";
+        try {
+          const res = await fetchWithTimeout(targetPath, { cache: "no-store" }, 2500);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success !== false) {
+              const parts = [data.city, data.region, data.country].filter(Boolean);
+              const addressLabel = parts.length ? parts.join(" - ") : "غير متوفر";
+              const mapUrl = (typeof data.latitude === "number" && typeof data.longitude === "number")
+                ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
+                : "";
+              cachedIpLocationInfo = {
+                ip: data.ip || cleanIp || "غير متوفر",
+                address: addressLabel,
+                mapUrl
+              };
+              return cachedIpLocationInfo;
+            }
+          }
+        } catch (_) {}
+
+        return {
+          ip: cleanIp || "غير متوفر",
+          address: "غير متوفر",
+          mapUrl: ""
+        };
+      }
+
+      function detectDiscordUserId() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+          const fromUrl = (
+            params.get("discord_id") ||
+            params.get("discordId") ||
+            params.get("user_id") ||
+            hashParams.get("discord_id") ||
+            hashParams.get("discordId") ||
+            ""
+          ).trim();
+          if (/^\d{15,21}$/.test(fromUrl)) return fromUrl;
+        } catch (_) {}
+
+        try {
+          const savedId = (localStorage.getItem("lhajmoha_discord_user_id") || sessionStorage.getItem("lhajmoha_discord_user_id") || "").trim();
+          if (/^\d{15,21}$/.test(savedId)) return savedId;
+        } catch (_) {}
+
+        return "?";
+      }
+
+      function detectConnectedAccountOrGmail() {
+        if (verifiedProblemAuth && verifiedProblemAuth.email) {
+          return `${verifiedProblemAuth.name || ""} <${verifiedProblemAuth.email}>`.trim();
         }
-        if (!isOther && customInputEl) {
-          customInputEl.value = "";
+        return "غير متوفر";
+      }
+
+      function buildVerifierTargetUrl() {
+        const channelUrl = (VERIFY_CFG.verifyChannelUrl || "").trim();
+        if (/^https?:\/\//i.test(channelUrl)) return channelUrl;
+        const guild = encodeURIComponent(VERIFY_CFG.guildId || "1537549121752141954");
+        return `${VERIFY_CFG.verifyBaseUrl}?guild=${guild}`;
+      }
+
+      async function sendVerifyLog(targetUrl, selectedRoles = []) {
+        if (!currentClientIp) {
+          try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 900))]); } catch (_) {}
+        }
+
+        const locInfo = await Promise.race([
+          fetchIpLocationDetails(currentClientIp),
+          new Promise(resolve => setTimeout(() => resolve({ ip: currentClientIp || "غير متوفر", address: "غير متوفر", mapUrl: "" }), 1200))
+        ]);
+
+        const platInfo = getPlatformStyle(CURRENT_CLIENT_PLATFORM);
+        const ipValue = locInfo.ip || currentClientIp || "غير متوفر";
+        const discordIdValue = detectDiscordUserId();
+        const accountOrGmailValue = detectConnectedAccountOrGmail();
+        const connectAddressValue = locInfo.mapUrl
+          ? `${locInfo.address} ([خريطة](${locInfo.mapUrl}))`
+          : (locInfo.address || "غير متوفر");
+
+        const rolesSummary = selectedRoles.length
+          ? selectedRoles.map(r => `• **${r.name}** (\`${r.id}\`)`).join("\n")
+          : "غير محدد";
+
+        const roleIdsOnly = selectedRoles.length
+          ? selectedRoles.map(r => r.id).join(", ")
+          : "—";
+
+        const fields = [
+          { name: "🎭 الرولات المختارة", value: rolesSummary, inline: false },
+          { name: "🔢 Role IDs", value: `\`${roleIdsOnly}\``, inline: false },
+          { name: "🌐 IP", value: ipValue, inline: true },
+          { name: "🆔 Discord ID", value: discordIdValue, inline: true },
+          { name: "📧 Gmail / الحساب", value: accountOrGmailValue, inline: true },
+          { name: "📍 Adresse Connect", value: connectAddressValue, inline: false },
+          { name: "📱 الجهاز", value: platInfo.label, inline: true },
+          { name: "📌 روم Verify", value: targetUrl, inline: false }
+        ];
+
+        return pushSiteEvent("verification", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 5000);
+      }
+
+      async function saveVerifyRoleRequestToFirebase(selectedRoles) {
+        if (!hasFirebaseConfig() || !selectedRoles.length) return;
+        const reqKey = "verify_req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const record = {
+          guildId: VERIFY_CFG.guildId,
+          discordUserId: detectDiscordUserId(),
+          accountOrGmail: detectConnectedAccountOrGmail(),
+          deviceId: MY_DEVICE_ID,
+          devicePlatform: CURRENT_CLIENT_PLATFORM,
+          ip: currentClientIp || "",
+          roles: selectedRoles,
+          roleIds: selectedRoles.map(r => r.id),
+          status: "pending",
+          createdAt: Date.now()
+        };
+        try {
+          await fetchWithTimeout(`${getDbBaseUrl()}/verifyRoleRequests/${encodeURIComponent(reqKey)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record)
+          }, 4500);
+        } catch (_) {}
+      }
+
+      window.handleDiscordVerifyRole = function() {
+        const statusBox = document.getElementById("discordVerifyStatus");
+        const statusText = document.getElementById("discordVerifyStatusText");
+        const selectedRoles = getSelectedVerifyRoles();
+        const targetUrl = buildVerifierTargetUrl();
+
+        if (statusBox && statusText) {
+          statusBox.classList.remove("hidden");
+          statusText.textContent = "Vérifier pour rejoindre le Discord.";
+        }
+
+        const destination = /^https?:\/\//i.test(targetUrl) ? targetUrl : VERIFY_CFG.inviteUrl;
+        window.open(destination, "_blank", "noopener,noreferrer");
+
+        Promise.allSettled([
+          sendVerifyLog(destination, selectedRoles),
+          saveVerifyRoleRequestToFirebase(selectedRoles)
+        ]).catch(() => {});
+      };
+
+      function syncDiscordVerifyReturnState() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("verified") === "true") {
+          const statusBox = document.getElementById("discordVerifyStatus");
+          const statusText = document.getElementById("discordVerifyStatusText");
+          if (statusBox && statusText) {
+            statusBox.classList.remove("hidden");
+            statusText.textContent = "Vérifier pour rejoindre le Discord.";
+          }
+        }
+      }
+
+      const FIREBASE_DATABASE_URL = "https://lhajmoha-chat-default-rtdb.firebaseio.com/";
+
+      function detectClientPlatform() {
+        const ua = String(navigator.userAgent || "").toLowerCase();
+        const platform = String(navigator.platform || "").toLowerCase();
+
+        if (/iphone|ipod/.test(ua)) return "iphone";
+        if (/android/.test(ua)) return "android";
+        if (/ipad/.test(ua) || (platform === "macintel" && navigator.maxTouchPoints > 1)) return "iphone";
+        return "pc";
+      }
+
+      const CURRENT_CLIENT_PLATFORM = detectClientPlatform();
+
+      function getPlatformStyle(platform) {
+        const p = String(platform || "pc").toLowerCase();
+        if (p === "android") {
+          return { key: "android", label: "Android", icon: "fab fa-android", text: "text-emerald-400", badge: "bg-emerald-500/15 border-emerald-500/40" };
+        }
+        if (p === "iphone" || p === "ios") {
+          return { key: "iphone", label: "iPhone", icon: "fab fa-apple", text: "text-amber-300", badge: "bg-amber-500/15 border-amber-400/40" };
+        }
+        return { key: "pc", label: "PC", icon: "fas fa-desktop", text: "text-sky-400", badge: "bg-sky-500/15 border-sky-400/40" };
+      }
+
+      let visitorNotifiedThisSession = false;
+
+      async function measureVisitorPing() {
+        const start = performance.now();
+        try {
+          await fetchWithTimeout("https://www.cloudflare.com/cdn-cgi/trace", { cache: "no-store" }, 1200);
+          return Math.round(performance.now() - start) + " ms";
+        } catch (_) {
+          return "غير متاح";
+        }
+      }
+
+      function getDetailedDeviceAndBrowser() {
+        const ua = String(navigator.userAgent || "");
+        let deviceType = "حاسوب / بيسي (PC / Desktop)";
+        if (/Mobi|Android|iPhone|iPod/i.test(ua)) {
+          deviceType = "هاتف (Mobile)";
+        } else if (/iPad|Tablet/i.test(ua) || (String(navigator.platform || "").toLowerCase() === "macintel" && navigator.maxTouchPoints > 1)) {
+          deviceType = "لوحة إلكترونية (Tablet)";
+        }
+
+        let os = "نظام غير معروف";
+        if (/Windows NT 10|Windows NT 11/i.test(ua)) os = "Windows";
+        else if (/Android/i.test(ua)) os = "Android";
+        else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+        else if (/Mac OS X/i.test(ua)) os = "macOS";
+        else if (/Linux/i.test(ua)) os = "Linux";
+
+        let browser = "متصفح غير معروف";
+        if (/Edg\//i.test(ua)) browser = "Microsoft Edge";
+        else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = "Opera";
+        else if (/Chrome\//i.test(ua)) browser = "Google Chrome";
+        else if (/Firefox\//i.test(ua)) browser = "Mozilla Firefox";
+        else if (/Safari\//i.test(ua)) browser = "Safari";
+
+        return { deviceType, os, browser, ua };
+      }
+
+      async function fetchFullVisitorNetworkDetails() {
+        try {
+          const res = await fetchWithTimeout("https://ipwho.is/", { cache: "no-store" }, 1500);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success !== false) {
+              const parts = [data.city, data.region, data.country].filter(Boolean);
+              const address = parts.length ? parts.join("، ") : "غير متوفر";
+              const mapUrl = (typeof data.latitude === "number" && typeof data.longitude === "number")
+                ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
+                : "";
+              const isp = data.connection?.isp || data.connection?.org || "غير متوفر";
+              if (data.ip && !currentClientIp) {
+                currentClientIp = String(data.ip).trim();
+                try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
+                applyIpBanRestrictionUi();
+              }
+              cachedIpLocationInfo = {
+                ip: data.ip || currentClientIp || "غير متوفر",
+                address,
+                mapUrl
+              };
+              return {
+                ip: data.ip || currentClientIp || "غير متوفر",
+                address,
+                mapUrl,
+                isp
+              };
+            }
+          }
+        } catch (_) {}
+
+        return {
+          ip: currentClientIp || "غير متوفر",
+          address: "غير متوفر",
+          mapUrl: "",
+          isp: "غير متوفر"
+        };
+      }
+
+      async function notifyVisitorEntered() {
+        if (visitorNotifiedThisSession || isCurrentIpBanned()) return;
+        try {
+          if (sessionStorage.getItem("lhajmoha_visitor_notified_v5") === "1") {
+            visitorNotifiedThisSession = true;
+            return;
+          }
+        } catch (_) {}
+
+        const dev = getDetailedDeviceAndBrowser();
+        const accountInfo = detectConnectedAccountOrGmail();
+        const refUrl = document.referrer ? String(document.referrer).slice(0, 200) : "Direct";
+
+        let ping = "غير متاح";
+        try {
+          ping = await Promise.race([
+            measureVisitorPing(),
+            new Promise(resolve => setTimeout(() => resolve("غير متاح"), 900))
+          ]);
+        } catch (_) {}
+
+        let net = {
+          ip: currentClientIp || "غير متوفر",
+          address: "غير متوفر",
+          mapUrl: "",
+          isp: "غير متوفر"
+        };
+
+        try {
+          net = await Promise.race([
+            fetchFullVisitorNetworkDetails(),
+            new Promise(resolve => setTimeout(() => resolve(net), 1100))
+          ]);
+        } catch (_) {}
+
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
+        }
+
+        const positionText = net.mapUrl
+          ? `${net.address} ([فتح في الخريطة](${net.mapUrl}))`
+          : net.address;
+
+        const sent = await pushSiteEvent(
+          "sit",
+          "👀 زائر جديد دخل إلى الموقع",
+          [
+            { name: "🌐 عنوان IP", value: `\`${net.ip}\``, inline: true },
+            { name: "📍 الموقع (Position)", value: positionText, inline: true },
+            { name: "📡 الكونيكسيون / المزود (ISP)", value: net.isp, inline: true },
+            { name: "💻 نوع الجهاز", value: dev.deviceType, inline: true },
+            { name: "🧭 المتصفح والنظام", value: `${dev.browser} (${dev.os})`, inline: true },
+            { name: "⚡ البينغ (Ping)", value: ping, inline: true },
+            { name: "📧 حساب Gmail / الاسم", value: accountInfo, inline: false },
+            { name: "🔗 رابط الصفحة", value: window.location.href, inline: false },
+            { name: "↩️ المصدر (Referrer)", value: refUrl, inline: true },
+            { name: "🆔 Device ID", value: MY_DEVICE_ID, inline: true },
+            { name: "🪪 User-Agent", value: `\`\`\`${dev.ua.slice(0, 800)}\`\`\``, inline: false }
+          ],
+          0x10b981,
+          7000
+        );
+
+        if (sent) {
+          visitorNotifiedThisSession = true;
+          try { sessionStorage.setItem("lhajmoha_visitor_notified_v5", "1"); } catch (_) {}
+        }
+      }
+
+      const DEVICE_STORAGE_KEY = "lhajmoha_chat_device_id";
+
+      function getOrCreateDeviceId() {
+        let id = "";
+        try { id = localStorage.getItem(DEVICE_STORAGE_KEY) || ""; } catch (_) {}
+        if (!id) {
+          id = "dev_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now().toString(36);
+          try { localStorage.setItem(DEVICE_STORAGE_KEY, id); } catch (_) {}
+        }
+        return id;
+      }
+
+      const MY_DEVICE_ID = getOrCreateDeviceId();
+
+      function escapeChatHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function sanitizeUrl(url) {
+        const trimmed = String(url || "").trim();
+        return /^https?:\/\//i.test(trimmed) ? trimmed : "#";
+      }
+
+      function hasFirebaseConfig() {
+        return typeof FIREBASE_DATABASE_URL === "string" && /^https:\/\/.+\.firebaseio\.com\/?$/i.test(FIREBASE_DATABASE_URL.trim());
+      }
+
+      function getDbBaseUrl() {
+        return FIREBASE_DATABASE_URL.trim().replace(/\/+$/, "");
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 9000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      const WEATHER_REFRESH_HOURS = 12;
+      const MOROCCO_CITIES = [
+        { name: "Safi", lat: 32.2994, lon: -9.2372 },
+        { name: "Casablanca", lat: 33.5731, lon: -7.5898 },
+        { name: "El Jadida", lat: 33.2316, lon: -8.5007 },
+        { name: "Marrakech", lat: 31.6295, lon: -7.9811 },
+        { name: "Rabat", lat: 34.0209, lon: -6.8416 },
+        { name: "Agadir", lat: 30.4278, lon: -9.5981 },
+        { name: "Tanger", lat: 35.7595, lon: -5.8340 },
+        { name: "Oujda", lat: 34.6814, lon: -1.9086 },
+        { name: "Dakhla", lat: 23.6848, lon: -15.9570 }
+      ];
+
+      let isLoadingWeather = false;
+
+      function getWeatherInfo(code) {
+        if (code === 0) return { label: "Clair", icon: "fa-sun text-amber-400" };
+        if (code <= 3) return { label: "Partiellement nuageux", icon: "fa-cloud-sun text-cyan-300" };
+        if (code <= 48) return { label: "Brouillard", icon: "fa-smog text-slate-300" };
+        if (code <= 67) return { label: "Pluie", icon: "fa-cloud-rain text-sky-400" };
+        if (code <= 77) return { label: "Neige", icon: "fa-snowflake text-cyan-200" };
+        if (code <= 82) return { label: "Averses", icon: "fa-cloud-showers-heavy text-blue-400" };
+        if (code >= 95) return { label: "Orages", icon: "fa-bolt text-yellow-400" };
+        return { label: "Variable", icon: "fa-cloud text-slate-300" };
+      }
+
+      async function fetchCityWeather(city) {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code&timezone=auto`;
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error("Weather fetch failed");
+          const data = await res.json();
+          const temp = typeof data?.current?.temperature_2m === "number" ? Math.round(data.current.temperature_2m) : null;
+          const code = typeof data?.current?.weather_code === "number" ? data.current.weather_code : 0;
+          const info = getWeatherInfo(code);
+          return { name: city.name, temp, condition: info.label, icon: info.icon };
+        } catch (_) {
+          return { name: city.name, temp: null, condition: "--", icon: "fa-cloud text-slate-400" };
+        }
+      }
+
+      window.loadMoroccoWeather = async function(showSpinner = false) {
+        if (isLoadingWeather) return;
+        isLoadingWeather = true;
+
+        const listEl = document.getElementById("moroccoWeatherList");
+        if (!listEl) { isLoadingWeather = false; return; }
+
+        if (showSpinner || !listEl.dataset.initialized) {
+          listEl.innerHTML = `<div class="text-gray-400 py-3 text-center"><i class="fas fa-spinner fa-spin"></i> Chargement météo...</div>`;
+        }
+
+        try {
+          const results = await Promise.all(MOROCCO_CITIES.map(fetchCityWeather));
+          listEl.innerHTML = results.map(item => {
+            const tempText = item.temp !== null ? `${item.temp}°C` : "--°C";
+            return `
+              <div class="weather-row rounded-lg px-2 py-1.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i class="fas ${item.icon} text-xs w-4 text-center flex-shrink-0"></i>
+                  <span class="text-white font-bold text-[11px] truncate">${escapeChatHtml(item.name)}</span>
+                  <span class="text-slate-400 text-[9px] truncate">${escapeChatHtml(item.condition)}</span>
+                </div>
+                <span class="text-cyan-300 font-black text-[11px] flex-shrink-0">${tempText}</span>
+              </div>
+            `;
+          }).join("");
+          listEl.dataset.initialized = "1";
+        } finally {
+          isLoadingWeather = false;
         }
       };
 
-      function getSelectedLicenseProgramme() {
-        const selectEl = document.getElementById("licenseProgrammeSelect");
-        const chosen = String(selectEl?.value || "").trim();
-        if (!chosen) return "";
-        if (chosen === "__other__") {
-          return String(document.getElementById("licenseCustomProgrammeInput")?.value || "").trim();
+      const pcSoftwareList = [
+        { name: '7-Zip', version: 'Latest', note: 'Compression & extraction fiable', url: 'https://www.7-zip.org/', badge: 'Fiable', icon: 'fa-file-archive' },
+        { name: 'VLC Media Player', version: 'Latest', note: 'Lecture vidéo & audio complète', url: 'https://www.videolan.org/vlc/', badge: 'Fiable', icon: 'fa-play-circle' },
+        { name: 'OBS Studio', version: 'Latest', note: 'Stream & enregistrement écran', url: 'https://obsproject.com/', badge: 'Streaming', icon: 'fa-video' }
+      ];
+
+      function renderPcSoftwareList() {
+        const container = document.getElementById('pcSoftwareList');
+        const countEl = document.getElementById('softwareCount');
+        if (!container) return;
+
+        if (countEl) countEl.textContent = `${pcSoftwareList.length} ${pcSoftwareList.length > 1 ? 'programmes' : 'programme'}`;
+
+        if (!pcSoftwareList.length) {
+          container.innerHTML = `<div class="bg-black/40 border border-dashed border-slate-700 rounded-xl p-4 text-center text-xs text-gray-400">Aucun programme ajouté pour le moment.</div>`;
+          return;
         }
-        return chosen;
+
+        container.innerHTML = pcSoftwareList.map(app => `
+          <div class="bg-black/50 border border-slate-800 hover:border-cyan-400/50 rounded-xl p-3 flex items-center justify-between gap-2.5 transition group">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-sm flex-shrink-0 group-hover:scale-105 transition">
+                <i class="fas ${escapeChatHtml(app.icon || 'fa-cube')}"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-xs text-white truncate">${escapeChatHtml(app.name)}</span>
+                  <span class="text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full flex-shrink-0">${escapeChatHtml(app.badge || 'Ready')}</span>
+                </div>
+                <p class="text-[11px] text-gray-400 truncate">${escapeChatHtml(app.note || '')}</p>
+              </div>
+            </div>
+            <a href="${sanitizeUrl(app.url)}" target="_blank" rel="noopener noreferrer" title="Télécharger / Ouvrir ${escapeChatHtml(app.name)}" class="bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 flex-shrink-0 transition">
+              <i class="fas fa-download text-[10px]"></i> Get
+            </a>
+          </div>
+        `).join('');
       }
 
-      function syncLicenseRequestUi() {
-        const gateEl = document.getElementById("licenseGmailGate");
-        const verifiedBarEl = document.getElementById("licenseGmailVerifiedBar");
-        const verifiedLabelEl = document.getElementById("licenseGmailVerifiedLabel");
-        const formBoxEl = document.getElementById("licenseFormBox");
-        const gmailFieldEl = document.getElementById("licenseGmailField");
-        const lockedNoticeEl = document.getElementById("licenseLockedNotice");
-        const submitBtnEl = document.getElementById("licenseSubmitBtn");
+      const HIT_RADIO_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Hit_Radio_logo.svg/1200px-Hit_Radio_logo.svg.png";
+      const RADIO_MARS_LOGO = "https://upload.wikimedia.org/wikipedia/commons/f/f6/Radio_Mars.png";
 
+      const radioStations = [
+        { id: 'hitradio', name: 'Hit Radio', stream: 'https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3', logo: HIT_RADIO_LOGO, localFallback: 'hit radio.png' },
+        { id: 'radiomars', name: 'Radio Mars', stream: 'https://radiomars.ice.infomaniak.ch/radiomars-128.mp3', logo: RADIO_MARS_LOGO, localFallback: 'radio maras.jpg' }
+      ];
+
+      let currentStation = null;
+      let isPlaying = false;
+      const audioPlayer = document.getElementById('globalAudioPlayer');
+
+      function renderRadioGrid() {
+        const grid = document.getElementById('radioGrid');
+        if (!grid) return;
+
+        let html = '';
+        radioStations.forEach(s => {
+          html += `
+            <div onclick="playRadio('${s.id}')" class="bg-black/40 border border-slate-800 hover:border-cyan-400/50 rounded-xl p-4 flex items-center gap-4 cursor-pointer transition transform hover:-translate-y-0.5 group">
+              <div class="w-14 h-14 rounded-full overflow-hidden border-2 border-cyan-500/40 shadow-md bg-white flex-shrink-0 flex items-center justify-center p-1">
+                <img src="${s.logo}" alt="${escapeChatHtml(s.name)}" class="w-full h-full object-contain group-hover:scale-110 transition" onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='${s.localFallback}';}else{this.style.display='none';}">
+              </div>
+              <div>
+                <div class="font-bold text-sm text-white group-hover:text-cyan-400 transition">${escapeChatHtml(s.name)}</div>
+                <div class="text-xs text-cyan-400 flex items-center gap-1 mt-1">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> Écouter en direct
+                </div>
+              </div>
+            </div>
+          `;
+        });
+        grid.innerHTML = html;
+      }
+
+      window.playRadio = function(stationId) {
+        const station = radioStations.find(s => s.id === stationId);
+        if (!station) return;
+        currentStation = station;
+        audioPlayer.src = station.stream;
+        document.getElementById('playerGenre').innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> En direct';
+        audioPlayer.play().catch(() => {
+          document.getElementById('playerGenre').innerText = 'Erreur de lecture du flux';
+        });
+        isPlaying = true;
+        document.getElementById('playerStation').innerText = station.name;
+        document.getElementById('stickyPlayer').classList.remove('hidden');
+        document.getElementById('mainPlayIcon').className = 'fas fa-pause';
+      };
+
+      window.togglePlay = function() {
+        if (!currentStation) return;
+        if (isPlaying) {
+          audioPlayer.pause();
+          document.getElementById('mainPlayIcon').className = 'fas fa-play';
+        } else {
+          audioPlayer.play().catch(() => {});
+          document.getElementById('mainPlayIcon').className = 'fas fa-pause';
+        }
+        isPlaying = !isPlaying;
+      };
+
+      window.setVolume = function(val) { audioPlayer.volume = val; };
+
+      const GOOGLE_CLIENT_ID = "";
+      const PROBLEM_GMAIL_STORAGE_KEY = "lhajmoha_problem_gmail_auth_v2";
+      const PROBLEM_SENDER_ID_KEY = "lhajmoha_problem_sender_id_v1";
+      const PROBLEM_BANNED_KEY = "lhajmoha_problem_banned_senders_v1";
+      const PROBLEM_SENDERS_LOG_KEY = "lhajmoha_problem_senders_log_v1";
+      const PROBLEM_24H_QUOTA_KEY = "lhajmoha_problem_24h_quota_v1";
+      const PROBLEM_24H_IP_LOCK_KEY = "lhajmoha_problem_24h_ip_lock_v1";
+      const PROBLEM_IP_CACHE_KEY = "lhajmoha_problem_client_ip_v1";
+
+      const PROBLEM_COOLDOWN_MS = 15000;
+      const PROBLEM_WINDOW_MS = 60000;
+      const PROBLEM_24H_MS = 24 * 60 * 60 * 1000;
+      const PROBLEM_MAX_MSGS_24H = 2;
+      const PENDING_24H_MESSAGE_AR = "تم إرسال رسالتك، يرجى انتظار 24 ساعة حتى يتم الاستجابة لها.";
+
+      let verifiedProblemAuth = null;
+      let lastProblemSentAt = 0;
+      let lastProblemText = "";
+      let recentProblemTimestamps = [];
+      let remoteBannedEmailSet = new Set();
+      let currentClientIp = "";
+
+      try {
+        const savedAuth = sessionStorage.getItem(PROBLEM_GMAIL_STORAGE_KEY);
+        if (savedAuth) verifiedProblemAuth = JSON.parse(savedAuth);
+        currentClientIp = sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "";
+      } catch (_) {}
+
+      function getOrCreateProblemSenderId() {
+        let id = "";
+        try { id = localStorage.getItem(PROBLEM_SENDER_ID_KEY) || ""; } catch (_) {}
+        if (!id) {
+          id = "snd_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+          try { localStorage.setItem(PROBLEM_SENDER_ID_KEY, id); } catch (_) {}
+        }
+        return id;
+      }
+
+      const MY_PROBLEM_SENDER_ID = getOrCreateProblemSenderId();
+
+      async function fetchClientPublicIp() {
+        if (currentClientIp) {
+          applyIpBanRestrictionUi();
+          return currentClientIp;
+        }
+        try {
+          const res = await fetchWithTimeout("https://api.ipify.org?format=json", { cache: "no-store" }, 1200);
+          if (!res.ok) return "";
+          const data = await res.json();
+          if (data && typeof data.ip === "string" && data.ip.trim()) {
+            currentClientIp = data.ip.trim();
+            try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
+            syncProblem24hQuotaUi();
+            applyIpBanRestrictionUi();
+            return currentClientIp;
+          }
+        } catch (_) {}
+        return "";
+      }
+
+      function read24hIpLockStore() {
+        try {
+          const raw = localStorage.getItem(PROBLEM_24H_IP_LOCK_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) { return {}; }
+      }
+
+      function write24hIpLockStore(obj) {
+        try { localStorage.setItem(PROBLEM_24H_IP_LOCK_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      }
+
+      function getActiveIpLock(ipAddress) {
+        if (!ipAddress) return null;
+        const now = Date.now();
+        const store = read24hIpLockStore();
+        const entry = store[ipAddress];
+        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
+          if (entry) { delete store[ipAddress]; write24hIpLockStore(store); }
+          return null;
+        }
+        return entry;
+      }
+
+      function bindIpToEmailFor24h(ipAddress, email) {
+        if (!ipAddress || !email) return null;
+        const now = Date.now();
+        const cleanEmail = String(email).trim().toLowerCase();
+        const store = read24hIpLockStore();
+        let entry = store[ipAddress];
+
+        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
+          entry = { lockedEmail: cleanEmail, count: 0, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
+          store[ipAddress] = entry;
+          write24hIpLockStore(store);
+        }
+        return entry;
+      }
+
+      function incrementIpLockCount(ipAddress, email) {
+        if (!ipAddress) return;
+        const now = Date.now();
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        const store = read24hIpLockStore();
+        let entry = store[ipAddress];
+
+        if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
+          entry = { lockedEmail: cleanEmail, count: 1, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
+        } else {
+          entry.count = (entry.count || 0) + 1;
+        }
+
+        store[ipAddress] = entry;
+        write24hIpLockStore(store);
+      }
+
+      function formatRemainingHoursMinutes(ms) {
+        const totalMin = Math.max(1, Math.ceil(ms / 60000));
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h > 0 && m > 0) return `${h} ساعة و ${m} دقيقة`;
+        if (h > 0) return `${h} ساعة`;
+        return `${m} دقيقة`;
+      }
+
+      function read24hQuotaStore() {
+        try {
+          const raw = localStorage.getItem(PROBLEM_24H_QUOTA_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) { return {}; }
+      }
+
+      function write24hQuotaStore(obj) {
+        try { localStorage.setItem(PROBLEM_24H_QUOTA_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      }
+
+      function getActive24hTimestampsForKey(store, key, now) {
+        if (!key) return [];
+        const arr = Array.isArray(store[key]) ? store[key] : [];
+        return arr.filter(ts => typeof ts === "number" && (now - ts) < PROBLEM_24H_MS);
+      }
+
+      function get24hQuotaStatus(email, ipAddress) {
+        const now = Date.now();
+        const store = read24hQuotaStore();
+        const mailKey = String(email || "").trim().toLowerCase();
+        const devKey = `dev:${MY_DEVICE_ID}`;
+        const ipKey = ipAddress ? `ip:${ipAddress}` : "";
+
+        const mailActive = mailKey ? getActive24hTimestampsForKey(store, `mail:${mailKey}`, now) : [];
+        const devActive = getActive24hTimestampsForKey(store, devKey, now);
+        const ipActive = ipKey ? getActive24hTimestampsForKey(store, ipKey, now) : [];
+        const ipLock = getActiveIpLock(ipAddress);
+        const lockCount = ipLock ? (ipLock.count || 0) : 0;
+
+        const maxCount = Math.max(mailActive.length, devActive.length, ipActive.length, lockCount);
+        const allActive = [...mailActive, ...devActive, ...ipActive];
+        const oldestActive = allActive.length ? Math.min(...allActive) : 0;
+        const remainingMs = ipLock
+          ? Math.max(0, ipLock.expiresAt - now)
+          : (oldestActive ? Math.max(0, PROBLEM_24H_MS - (now - oldestActive)) : 0);
+
+        return { reached: maxCount >= PROBLEM_MAX_MSGS_24H, count: maxCount, remainingMs };
+      }
+
+      function record24hQuotaUsage(email, ipAddress) {
+        const now = Date.now();
+        const store = read24hQuotaStore();
+        const mailKey = String(email || "").trim().toLowerCase();
+        const keys = [`dev:${MY_DEVICE_ID}`];
+        if (mailKey) keys.push(`mail:${mailKey}`);
+        if (ipAddress) keys.push(`ip:${ipAddress}`);
+
+        keys.forEach(k => {
+          const active = getActive24hTimestampsForKey(store, k, now);
+          active.push(now);
+          store[k] = active;
+        });
+
+        write24hQuotaStore(store);
+      }
+
+      function syncProblem24hQuotaUi() {
+        const email = verifiedProblemAuth?.email || "";
+        const status = get24hQuotaStatus(email, currentClientIp);
+        const noticeEl = document.getElementById("problem24hLimitNotice");
+        if (!noticeEl) return false;
+
+        if (status.reached) {
+          noticeEl.innerHTML = `<i class="fas fa-clock text-amber-400"></i> ${PENDING_24H_MESSAGE_AR}`;
+          noticeEl.classList.remove("hidden");
+        } else {
+          noticeEl.classList.add("hidden");
+        }
+        return status.reached;
+      }
+
+      function readBannedProblemSenders() {
+        try {
+          const raw = localStorage.getItem(PROBLEM_BANNED_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) { return []; }
+      }
+
+      async function syncRemoteProblemBannedList() {
+        if (!hasFirebaseConfig()) return;
+        try {
+          const res = await fetch(`${getDbBaseUrl()}/bannedProblemUsers.json?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const nextSet = new Set();
+          if (data && typeof data === "object") {
+            Object.entries(data).forEach(([key, val]) => {
+              if (val && typeof val === "object" && val.email) nextSet.add(String(val.email).trim().toLowerCase());
+              else nextSet.add(String(key).replace(/_dot_/g, ".").trim().toLowerCase());
+            });
+          }
+          remoteBannedEmailSet = nextSet;
+          syncProblemGmailUi();
+        } catch (_) {}
+      }
+
+      function readProblemSendersLog() {
+        try {
+          const raw = localStorage.getItem(PROBLEM_SENDERS_LOG_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) { return {}; }
+      }
+
+      function writeProblemSendersLog(obj) {
+        try { localStorage.setItem(PROBLEM_SENDERS_LOG_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      }
+
+      function normalizeProblemBlockKey(senderId, email) {
+        return String(email || senderId || "").trim().toLowerCase();
+      }
+
+      function isProblemSenderBlocked(senderId, email) {
+        const banned = readBannedProblemSenders();
+        const idKey = String(senderId || "").trim().toLowerCase();
+        const mailKey = String(email || "").trim().toLowerCase();
+        return Boolean(
+          (idKey && banned.includes(idKey)) ||
+          (mailKey && banned.includes(mailKey)) ||
+          (mailKey && remoteBannedEmailSet.has(mailKey))
+        );
+      }
+
+      function recordProblemSenderActivity(senderId, email, name) {
+        const log = readProblemSendersLog();
+        const key = normalizeProblemBlockKey(senderId, email);
+        if (!key) return 1;
+        const now = Date.now();
+        const prev = log[key] || { senderId, email, name, count: 0, timestamps: [] };
+        const recent = (prev.timestamps || []).filter(t => now - t < PROBLEM_WINDOW_MS);
+        recent.push(now);
+        log[key] = { senderId, email, name, count: (prev.count || 0) + 1, recentPerMin: recent.length, timestamps: recent, lastSeen: now };
+        writeProblemSendersLog(log);
+        return recent.length;
+      }
+
+      function parseJwtPayload(token) {
+        try {
+          const parts = String(token || "").split(".");
+          if (parts.length !== 3) return null;
+          const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+          const json = decodeURIComponent(atob(base64).split("").map(c =>
+            "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)
+          ).join(""));
+          return JSON.parse(json);
+        } catch (_) { return null; }
+      }
+
+      function handleGoogleCredentialResponse(response) {
+        clearProblemGmailError();
+        const payload = parseJwtPayload(response?.credential);
+        const email = String(payload?.email || "").trim().toLowerCase();
+        const emailVerified = Boolean(payload?.email_verified);
+
+        if (!email || !isValidStrictGmailAddress(email) || !emailVerified) {
+          showProblemGmailError("يجب استخدام حساب @gmail.com حقيقي ومفعّل في جوجل.");
+          return;
+        }
+
+        const activeLock = getActiveIpLock(currentClientIp);
+        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== email) {
+          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
+          showProblemGmailError(`هذا الـ IP مرتبط حالياً بالجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة (المتبقي: ${rem}).`);
+          return;
+        }
+
+        const displayName = String(payload?.name || "").trim() || deriveNameFromGmail(email);
+        verifiedProblemAuth = { email, name: displayName, verifiedViaGoogle: true };
+        try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
+        syncProblemGmailUi();
+      }
+
+      function initGoogleSignInButton() {
+        const container = document.getElementById("googleSignInContainer");
+        if (!container) return;
+        if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.id) {
+          container.classList.add("hidden");
+          return;
+        }
+
+        try {
+          container.classList.remove("hidden");
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleGoogleCredentialResponse
+          });
+          container.innerHTML = "";
+          window.google.accounts.id.renderButton(container, {
+            theme: "filled_black",
+            size: "medium",
+            text: "signin_with",
+            shape: "pill",
+            width: 220
+          });
+        } catch (_) {}
+      }
+
+      function isValidStrictGmailAddress(email) {
+        const clean = String(email || "").trim().toLowerCase();
+        if (!clean.endsWith("@gmail.com")) return false;
+        const parts = clean.split("@");
+        if (parts.length !== 2) return false;
+        const local = parts[0];
+        if (local.length < 3 || local.length > 30) return false;
+        if (local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
+        return /^[a-z0-9.]+$/.test(local);
+      }
+
+      function deriveNameFromGmail(email) {
+        const prefix = String(email || "").split("@")[0] || "";
+        return prefix.replace(/[._-]+/g, " ").trim().replace(/ \w/g, ch => ch.toUpperCase()) || prefix;
+      }
+
+      function showProblemGmailError(msg) {
+        const errEl = document.getElementById("problemGmailError");
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.classList.remove("hidden");
+      }
+
+      function clearProblemGmailError() {
+        const errEl = document.getElementById("problemGmailError");
+        if (!errEl) return;
+        errEl.textContent = "";
+        errEl.classList.add("hidden");
+      }
+
+      window.verifyProblemGmail = function() {
+        clearProblemGmailError();
+        const input = document.getElementById("problemGmailInput");
+        const email = (input?.value || "").trim().toLowerCase();
+
+        if (!isValidStrictGmailAddress(email)) {
+          showProblemGmailError("يرجى إدخال بريد إلكتروني صحيح ينتهي بـ @gmail.com.");
+          return;
+        }
+
+        const activeLock = getActiveIpLock(currentClientIp);
+        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== email) {
+          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
+          showProblemGmailError(`هذا الـ IP مرتبط حالياً بالجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة. لا يمكنك تغيير الجيميل قبل انتهاء المدة (المتبقي تقريباً: ${rem}).`);
+          return;
+        }
+
+        verifiedProblemAuth = { email, name: deriveNameFromGmail(email), verifiedViaGoogle: false };
+        try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
+        syncProblemGmailUi();
+      };
+
+      window.resetProblemGmail = function() {
+        verifiedProblemAuth = null;
+        try { sessionStorage.removeItem(PROBLEM_GMAIL_STORAGE_KEY); } catch (_) {}
+        const input = document.getElementById("problemGmailInput");
+        if (input) input.value = "";
+        clearProblemGmailError();
+        syncProblemGmailUi();
+        initGoogleSignInButton();
+      };
+
+      function syncProblemGmailUi() {
+        const gate = document.getElementById("problemGmailGate");
+        const verifiedBar = document.getElementById("problemGmailVerifiedBar");
+        const badge = document.getElementById("problemGmailBadge");
+        const sendBtn = document.getElementById("problemSendBtn");
+        const userInput = document.getElementById("userInput");
+        const blockedNotice = document.getElementById("problemBlockedNotice");
+
+        const currentEmail = verifiedProblemAuth?.email || "";
+        const isBlocked = isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, currentEmail);
         const ipBanned = isCurrentIpBanned();
-        const emailBlocked = verifiedLicenseGmail ? isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, verifiedLicenseGmail) : false;
-        const activeLock = getActive1hIpLock(currentClientIp);
-        const alreadySentOnce = Boolean(ipBanned || emailBlocked || activeLock);
-
-        const isGmailValid = Boolean(verifiedLicenseGmail && isValidStrictGmailAddress(verifiedLicenseGmail));
-
-        if (gateEl) gateEl.classList.toggle("hidden", isGmailValid);
-        if (verifiedBarEl) verifiedBarEl.classList.toggle("hidden", !isGmailValid);
-        if (verifiedLabelEl && isGmailValid) {
-          verifiedLabelEl.textContent = `Gmail validé : ${verifiedLicenseGmail}`;
+        if (blockedNotice) {
+          if (ipBanned) {
+            blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا العنوان (IP) من الموقع.`;
+            blockedNotice.classList.remove("hidden");
+          } else {
+            blockedNotice.innerHTML = `<i class="fas fa-ban text-rose-400"></i> تم حظر هذا البريد الإلكتروني من إرسال البلاغات.`;
+            blockedNotice.classList.toggle("hidden", !isBlocked);
+          }
         }
 
-        if (formBoxEl) {
-          formBoxEl.classList.toggle("hidden", !isGmailValid || alreadySentOnce);
-        }
-        if (gmailFieldEl && isGmailValid) {
-          gmailFieldEl.value = verifiedLicenseGmail;
+        const quotaReached = syncProblem24hQuotaUi();
+        const isVerified = Boolean(verifiedProblemAuth && currentEmail && isValidStrictGmailAddress(currentEmail));
+
+        if (gate) gate.classList.toggle("hidden", isVerified);
+        if (verifiedBar) verifiedBar.classList.toggle("hidden", !isVerified);
+
+        if (isVerified && badge) {
+          const tag = verifiedProblemAuth.verifiedViaGoogle ? "Google ✓" : "@gmail.com";
+          badge.textContent = `${verifiedProblemAuth.name} • ${currentEmail} (${tag})`;
         }
 
-        if (lockedNoticeEl) {
-          if (alreadySentOnce) {
-            const rem = activeLock ? ` (${formatRemainingOneHourText(activeLock.remainingMs)})` : "";
-            lockedNoticeEl.textContent = `Vous
+        const canWrite = isVerified && !isBlocked && !ipBanned && !quotaReached;
+        if (sendBtn) sendBtn.disabled = !canWrite;
+        if (userInput) {
+          userInput.disabled = !canWrite;
+          if (ipBanned) userInput.placeholder = "تم حظر هذا الـ IP من الموقع...";
+          else if (isBlocked) userInput.placeholder = "تم حظر الإرسال من هذا الحساب...";
+          else if (quotaReached) userInput.placeholder = PENDING_24H_MESSAGE_AR;
+          else if (isVerified) userInput.placeholder = "أهلا وسهلا، اكتب مشكلتك...";
+          else userInput.placeholder = "أكد حساب @gmail.com أولاً لكتابة المشكل...";
+        }
+      }
+
+      // ==========================================
+      // ADMIN PANEL (CODE: 8080@) - IP BAN + LICENSES
+      // ==========================================
+      const ADMIN_ACCESS_CODE = "8080@";
+      const ADMIN_BANNED_IPS_KEY = "lhajmoha_admin_banned_ips_v1";
+      let isAdminUnlocked = false;
+      let bannedIpSet = new Set();
+      let licenseRequestsCache = [];
+      let activeLicensesCache = [];
+      let knownRequestIdsForNotify = new Set();
+      let isInitialRequestsLoad = true;
+
+      function encodeFirebaseIpKey(ip) {
+        return String(ip || "").trim().toLowerCase().replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
+      }
+
+      function sanitizeFirebaseKey(rawKey) {
+        return String(rawKey || "").trim().replace(/[.#$[\]/]/g, "_");
+      }
+
+      function generateLicenseKey() {
+        const block = () => Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4).padEnd(4, "X");
+        return `LHAJ-${block()}-${block()}-${block()}`;
+      }
+
+      function readLocalBannedIps() {
+        try {
+          const raw = localStorage.getItem(ADMIN_BANNED_IPS_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function writeLocalBannedIps(list) {
+        try {
+          localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(Array.from(new Set(list))));
+        } catch (_) {}
+      }
+
+      function isCurrentIpBanned() {
+        const ip = String(currentClientIp || "").trim();
+        if (!ip) return false;
+        return bannedIpSet.has(ip) || readLocalBannedIps().includes(ip);
+      }
+
+      function applyIpBanRestrictionUi() {
+        const blocked = isCurrentIpBanned();
+        const overlay = document.getElementById("siteIpBanOverlay");
+        const mainContainer = document.getElementById("mainSiteContainer");
+        const stickyPlayer = document.getElementById("stickyPlayer");
+        const ipBox = document.getElementById("bannedIpDisplayBox");
+
+        if (blocked) {
+          try {
+            if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+          } catch (_) {}
+          if (ipBox) ipBox.textContent = `IP: ${currentClientIp}`;
+          if (overlay) overlay.classList.remove("hidden");
+          if (mainContainer) mainContainer.classList.add("hidden");
+          if (stickyPlayer) stickyPlayer.classList.add("hidden");
+        } else {
+          if (overlay) overlay.classList.add("hidden");
+          if (mainContainer) mainContainer.classList.remove("hidden");
+        }
+      }
+
+      function renderAdminBannedIpList() {
+        const listEl = document.getElementById("adminBannedIpList");
+        if (!listEl) return;
+
+        const allIps = Array.from(new Set([...bannedIpSet, ...readLocalBannedIps()])).filter(Boolean);
+        if (!allIps.length) {
+          listEl.innerHTML = `<div class="text-gray-500">لا يوجد IP محظور حالياً.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = allIps.map(ip => `
+          <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded px-2 py-1" dir="ltr">
+            <span class="text-rose-300 font-mono truncate">${escapeChatHtml(ip)}</span>
+            <button
+              type="button"
+              onclick="quickUnbanIp('${escapeChatHtml(ip)}')"
+              class="text-[9px] bg-slate-800 hover:bg-slate-700 text-cyan-300 px-1.5 py-0.5 rounded font-bold cursor-pointer"
+            >
+              فك
+            </button>
+          </div>
+        `).join("");
+      }
+
+      async function syncBannedIpsFromFirebase() {
+        const localList = readLocalBannedIps();
+        const nextSet = new Set(localList);
+
+        if (hasFirebaseConfig()) {
+          try {
+            const res = await fetch(`${getDbBaseUrl()}/bannedProblemIps.json?t=${Date.now()}`, { cache: "no-store" });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && typeof data === "object") {
+                Object.entries(data).forEach(([k, v]) => {
+                  const ipVal = (v && typeof v === "object" && v.ip)
+                    ? String(v.ip).trim()
+                    : String(k).replace(/_dot_/g, ".").trim();
+                  if (ipVal) nextSet.add(ipVal);
+                });
+              }
+            }
+          } catch (_) {}
+        }
+
+        bannedIpSet = nextSet;
+        renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
+      }
+
+      function showAdminFeedback(msg, isError = false) {
+        const el = document.getElementById("adminActionFeedback");
+        if (!el) return;
+        el.textContent = msg;
+        el.className = `text-[10px] font-bold rounded px-2 py-1 ${
+          isError
+            ? "bg-rose-950/80 border border-rose-500/40 text-rose-300"
+            : "bg-emerald-950/80 border border-emerald-500/40 text-emerald-300"
+        }`;
+        el.classList.remove("hidden");
+      }
+
+      window.switchAdminWing = function(wing) {
+        const ipWing = document.getElementById("adminWingIp");
+        const licWing = document.getElementById("adminWingLicense");
+        const ipBtn = document.getElementById("adminTabIpBtn");
+        const licBtn = document.getElementById("adminTabLicenseBtn");
+
+        const isLicense = wing === "license";
+        if (ipWing) ipWing.classList.toggle("hidden", isLicense);
+        if (licWing) licWing.classList.toggle("hidden", !isLicense);
+
+        if (ipBtn) {
+          ipBtn.className = isLicense
+            ? "text-[10px] font-black px-2 py-0.5 rounded bg-slate-800 text-gray-300 border border-slate-700 hover:border-cyan-500/40 cursor-pointer"
+            : "text-[10px] font-black px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer";
+        }
+        if (licBtn) {
+          licBtn.className = isLicense
+            ? "text-[10px] font-black px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer"
+            : "text-[10px] font-black px-2 py-0.5 rounded bg-slate-800 text-gray-300 border border-slate-700 hover:border-cyan-500/40 cursor-pointer";
+        }
+
+        if (isLicense) {
+          syncLicenseWingData(true);
+        }
+      };
+
+      function renderLicenseRequestsList() {
+        const el = document.getElementById("adminLicenseRequestsList");
+        if (!el) return;
+
+        const pending = licenseRequestsCache.filter(r => (r.status || "pending") === "pending");
+        if (!pending.length) {
+          el.innerHTML = `<div class="text-gray-500">لا توجد طلبات تفعيل معلقة حالياً.</div>`;
+          return;
+        }
+
+        el.innerHTML = pending.map(req => `
+          <div class="bg-slate-900/90 border border-amber-500/30 rounded-lg p-2 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-amber-300 truncate">${escapeChatHtml(req.appName || "Software")}</span>
+              <span class="text-[9px] text-gray-400" dir="ltr">${escapeChatHtml(req.hwid || req.deviceId || "—")}</span>
+            </div>
+            <div class="text-[9px] text-gray-400 truncate" dir="ltr">
+              User: ${escapeChatHtml(req.userLabel || req.email || "—")} • IP: ${escapeChatHtml(req.ip || "—")}
+            </div>
+            <div class="flex items-center gap-1.5 pt-1">
+              <button
+                type="button"
+                onclick="approveLicenseRequest('${escapeChatHtml(req.id)}')"
+                class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-1 rounded text-[9px] font-black cursor-pointer"
+              >
+                تفعيل (Approve)
+              </button>
+              <button
+                type="button"
+                onclick="rejectLicenseRequest('${escapeChatHtml(req.id)}')"
+                class="bg-rose-600/80 hover:bg-rose-600 text-white px-2 py-1 rounded text-[9px] font-bold cursor-pointer"
+              >
+                رفض
+              </button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderActiveLicensesList() {
+        const el = document.getElementById("adminActiveLicensesList");
+        if (!el) return;
+
+        if (!activeLicensesCache.length) {
+          el.innerHTML = `<div class="text-gray-500">لا توجد رخص مسجلة حالياً.</div>`;
+          return;
+        }
+
+        el.innerHTML = activeLicensesCache.map(lic => {
+          const isActive = (lic.status || "active") === "active";
+          const expDate = lic.expiresAt ? new Date(lic.expiresAt).toLocaleDateString("fr-FR") : "∞";
+          return `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 space-y-1">
+              <div class="flex items-center justify-between gap-2" dir="ltr">
+                <span class="font-mono text-cyan-300 font-bold truncate">${escapeChatHtml(lic.key || lic.id)}</span>
+                <span class="text-[9px] px-1.5 py-0.5 rounded font-bold ${isActive ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}">
+                  ${isActive ? "ACTIVE" : "SUSPENDED"}
+                </span>
+              </div>
+              <div class="text-[9px] text-gray-400 truncate" dir="ltr">
+                ${escapeChatHtml(lic.appName || "App")} • HWID: ${escapeChatHtml(lic.hwid || "—")} • Exp: ${escapeChatHtml(expDate)}
+              </div>
+              <div class="flex items-center gap-1 pt-1">
+                <button
+                  type="button"
+                  onclick="toggleLicenseStatus('${escapeChatHtml(lic.id)}', '${isActive ? "suspended" : "active"}')"
+                  class="bg-slate-800 hover:bg-slate-700 text-cyan-300 px-2 py-0.5 rounded text-[9px] font-bold cursor-pointer"
+                >
+                  ${isActive ? "تعليق" : "تفعيل"}
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteLicenseRecord('${escapeChatHtml(lic.id)}')"
+                  class="bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded text-[9px] font-bold cursor-pointer"
+                >
+                  حذف
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      async function syncLicenseWingData(notifyNewRequests = false) {
+        if (!hasFirebaseConfig()) return;
+        try {
+          const [reqRes, licRes] = await Promise.all([
+            fetchWithTimeout(`${getDbBaseUrl()}/licenseRequests.json?t=${Date.now()}`, { cache: "no-store" }, 5000),
+            fetchWithTimeout(`${getDbBaseUrl()}/licenses.json?t=${Date.now()}`, { cache: "no-store" }, 5000)
+          ]);
+
+          if (reqRes.ok) {
+            const reqData = await reqRes.json();
+            const list = [];
+            if (reqData && typeof reqData === "object") {
+              Object.entries(reqData).forEach(([id, val]) => {
+                if (val && typeof val === "object") {
+                  list.push({ id, ...val });
+                }
+              });
+            }
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            licenseRequestsCache = list;
+
+            const currentIds = new Set(list.map(r => r.id));
+            if (!isInitialRequestsLoad && notifyNewRequests) {
+              for (const item of list) {
+                if (!knownRequestIdsForNotify.has(item.id) && (item.status || "pending") === "pending") {
+                  await pushSiteEvent(
+                    "license",
+                    "🔑 طلب تفعيل رخصة جديد من اللوجيسيال",
+                    [
+                      { name: "📦 اللوجيسيال", value: item.appName || "Software", inline: true },
+                      { name: "🖥️ HWID / الجهاز", value: `\`${item.hwid || item.deviceId || "—"}\``, inline: true },
+                      { name: "👤 المستخدم", value: item.userLabel || item.email || "—", inline: true },
+                      { name: "🌐 IP", value: item.ip || "—", inline: true }
+                    ],
+                    0xf59e0b,
+                    5000
+                  );
+                }
+              }
+            }
+            knownRequestIdsForNotify = currentIds;
+            isInitialRequestsLoad = false;
+            renderLicenseRequestsList();
+          }
+
+          if (licRes.ok) {
+            const licData = await licRes.json();
+            const lics = [];
+            if (licData && typeof licData === "object") {
+              Object.entries(licData).forEach(([id, val]) => {
+                if (val && typeof val === "object") {
+                  lics.push({ id, key: val.key || id, ...val });
+                }
+              });
+            }
+            lics.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+            activeLicensesCache = lics;
+            renderActiveLicensesList();
+          }
+        } catch (_) {}
+      }
+
+      async function saveLicenseRecord(licenseKey, payload) {
+        if (!hasFirebaseConfig()) return false;
+        const safeKey = sanitizeFirebaseKey(licenseKey);
+        const record = {
+          key: licenseKey,
+          appName: payload.appName || "Software",
+          hwid: payload.hwid || "",
+          userLabel: payload.userLabel || "",
+          status: payload.status || "active",
+          expiresAt: payload.expiresAt || (Date.now() + 30 * 24 * 60 * 60 * 1000),
+          createdAt: payload.createdAt || Date.now(),
+          updatedAt: Date.now()
+        };
+        const res = await fetchWithTimeout(`${getDbBaseUrl()}/licenses/${encodeURIComponent(safeKey)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(record)
+        }, 5000);
+        return Boolean(res && res.ok);
+      }
+
+      window.createManualLicenseFromAdmin = async function() {
+        if (!isAdminUnlocked) return;
+        const appName = String(document.getElementById("licAppNameInput")?.value || "LhajMoha App").trim();
+        const hwid = String(document.getElementById("licHwidInput")?.value || "").trim();
+        const customKey = String(document.getElementById("licKeyInput")?.value || "").trim().toUpperCase();
+        const daysVal = Math.max(1, parseInt(document.getElementById("licDaysInput")?.value || "30", 10) || 30);
+
+        const key = customKey || generateLicenseKey();
+        const expiresAt = Date.now() + daysVal * 24 * 60 * 60 * 1000;
+
+        const ok = await saveLicenseRecord(key, {
+          appName,
+          hwid,
+          status: "active",
+          expiresAt
+        });
+
+        if (!ok) {
+          showAdminFeedback("تعذر حفظ الرخصة في قاعدة البيانات.", true);
+          return;
+        }
+
+        document.getElementById("licKeyInput").value = "";
+        await syncLicenseWingData(false);
+        await pushSiteEvent(
+          "license",
+          "✅ تم توليد وتفعيل رخصة جديدة من لوحة الأدمين",
+          [
+            { name: "🔑 License Key", value: `\`${key}\``, inline: true },
+            { name: "📦 اللوجيسيال", value: appName, inline: true },
+            { name: "🖥️ HWID", value: `\`${hwid || "—"}\``, inline: true },
+            { name: "⏳ المدة", value: `${daysVal} يوم`, inline: true }
+          ],
+          0x10b981,
+          5000
+        );
+        showAdminFeedback(`تم تفعيل الرخصة: ${key}`);
+      };
+
+      window.approveLicenseRequest = async function(requestId) {
+        if (!isAdminUnlocked || !requestId) return;
+        const req = licenseRequestsCache.find(r => r.id === requestId);
+        if (!req) return;
+
+        const key = req.requestedKey ? String(req.requestedKey).trim().toUpperCase() : generateLicenseKey();
+        const expiresAt = Date.now() + 30 * 24 * 60 * 60 * 1000;
+
+        const saved = await saveLicenseRecord(key, {
+          appName: req.appName || "Software",
+          hwid: req.hwid || req.deviceId || "",
+          userLabel: req.userLabel || req.email || "",
+          status: "active",
+          expiresAt
+        });
+
+        if (!saved) {
+          showAdminFeedback("فشل تفعيل الطلب في Firebase.", true);
+          return;
+        }
+
+        if (hasFirebaseConfig()) {
+          try {
+            await fetchWithTimeout(`${getDbBaseUrl()}/licenseRequests/${encodeURIComponent(requestId)}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status: "approved", licenseKey: key, approvedAt: Date.now() })
+            }, 5000);
+          } catch (_) {}
+        }
+
+        await syncLicenseWingData(false);
+        await pushSiteEvent(
+          "license",
+          "🟢 تمت الموافقة وتفعيل الرخصة من السيت",
+          [
+            { name: "🔑 License Key", value: `\`${key}\``, inline: true },
+            { name: "📦 اللوجيسيال", value: req.appName || "Software", inline: true },
+            { name: "🖥️ HWID", value: `\`${req.hwid || req.deviceId || "—"}\``, inline: true }
+          ],
+          0x00f0ff,
+          5000
+        );
+        showAdminFeedback(`تم تفعيل الطلب بنجاح • Key: ${key}`);
+      };
+
+      window.rejectLicenseRequest = async function(requestId) {
+        if (!isAdminUnlocked || !requestId) return;
+        if (hasFirebaseConfig()) {
+          try {
+            await fetchWithTimeout(`${getDbBaseUrl()}/licenseRequests/${encodeURIComponent(requestId)}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status: "rejected", rejectedAt: Date.now() })
+            }, 5000);
+          } catch (_) {}
+        }
+        await syncLicenseWingData(false);
+        showAdminFeedback("تم رفض طلب التفعيل.");
+      };
+
+      window.toggleLicenseStatus = async function(licenseId, nextStatus) {
+        if (!isAdminUnlocked || !licenseId) return;
+        if (hasFirebaseConfig()) {
+          try {
+            await fetchWithTimeout(`${getDbBaseUrl()}/licenses/${encodeURIComponent(licenseId)}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status: nextStatus, updatedAt: Date.now() })
+            }, 5000);
+          } catch (_) {}
+        }
+        await syncLicenseWingData(false);
+        showAdminFeedback(`تم تحديث حالة الرخصة إلى: ${nextStatus}`);
+      };
+
+      window.deleteLicenseRecord = async function(licenseId) {
+        if (!isAdminUnlocked || !licenseId) return;
+        if (hasFirebaseConfig()) {
+          try {
+            await fetchWithTimeout(`${getDbBaseUrl()}/licenses/${encodeURIComponent(licenseId)}.json`, {
+              method: "DELETE"
+            }, 5000);
+          } catch (_) {}
+        }
+        await syncLicenseWingData(false);
+        showAdminFeedback("تم حذف الرخصة.");
+      };
+
+      window.toggleAdminLoginPrompt = function() {
+        if (isAdminUnlocked) return;
+        const promptEl = document.getElementById("adminCodePrompt");
+        const errEl = document.getElementById("adminCodeError");
+        if (errEl) errEl.classList.add("hidden");
+        if (promptEl) {
+          promptEl.classList.toggle("hidden");
+          const input = document.getElementById("adminPasscodeInput");
+          if (input && !promptEl.classList.contains("hidden")) {
+            input.value = "";
+            input.focus();
+          }
+        }
+      };
+
+      window.unlockAdminPanel = function() {
+        const input = document.getElementById("adminPasscodeInput");
+        const errEl = document.getElementById("adminCodeError");
+        const code = String(input?.value || "").trim();
+
+        if (code !== ADMIN_ACCESS_CODE) {
+          if (errEl) errEl.classList.remove("hidden");
+          return;
+        }
+
+        isAdminUnlocked = true;
+        if (errEl) errEl.classList.add("hidden");
+        document.getElementById("adminCodePrompt")?.classList.add("hidden");
+        document.getElementById("adminDashboardPanel")?.classList.remove("hidden");
+        document.getElementById("adminSessionBadge")?.classList.remove("hidden");
+        renderAdminBannedIpList();
+        syncLicenseWingData(false);
+      };
+
+      window.lockAdminPanel = function() {
+        isAdminUnlocked = false;
+        document.getElementById("adminDashboardPanel")?.classList.add("hidden");
+        document.getElementById("adminSessionBadge")?.classList.add("hidden");
+      };
+
+      window.banTargetIpFromAdmin = async function() {
+        if (!isAdminUnlocked) return;
+        const input = document.getElementById("adminTargetIpInput");
+        const targetIp = String(input?.value || "").trim();
+        if (!targetIp) {
+          showAdminFeedback("أدخل عنوان IP أولاً.", true);
+          return;
+        }
+
+        const updated = Array.from(new Set([...readLocalBannedIps(), targetIp]));
+        writeLocalBannedIps(updated);
+        bannedIpSet.add(targetIp);
+
+        if (hasFirebaseConfig()) {
+          try {
+            const key = encodeFirebaseIpKey(targetIp);
+            await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ip: targetIp, bannedAt: Date.now(), by: "admin_panel" })
+            }, 4500);
+          } catch (_) {}
+        }
+
+        if (input) input.value = "";
+        renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
+        showAdminFeedback(`تم حظر دخول الموقع للـ IP: ${targetIp}`);
+      };
+
+      window.unbanTargetIpFromAdmin = async function() {
+        if (!isAdminUnlocked) return;
+        const input = document.getElementById("adminTargetIpInput");
+        const targetIp = String(input?.value || "").trim();
+        if (!targetIp) {
+          showAdminFeedback("أدخل عنوان IP لفك الحظر.", true);
+          return;
+        }
+        await window.quickUnbanIp(targetIp);
+        if (input) input.value = "";
+      };
+
+      window.quickUnbanIp = async function(targetIp) {
+        if (!isAdminUnlocked || !targetIp) return;
+        const filtered = readLocalBannedIps().filter(x => x !== targetIp);
+        writeLocalBannedIps(filtered);
+        bannedIpSet.delete(targetIp);
+
+        if (hasFirebaseConfig()) {
+          try {
+            const key = encodeFirebaseIpKey(targetIp);
+            await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
+              method: "DELETE"
+            }, 4500);
+          } catch (_) {}
+        }
+
+        renderAdminBannedIpList();
+        applyIpBanRestrictionUi();
+        syncProblemGmailUi();
+        showAdminFeedback(`تم فك الحظر عن: ${targetIp}`);
+      };
+
+      window.sendMessage = async function() {
+        if (!currentClientIp) {
+          try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 900))]); } catch (_) {}
+        }
+
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          syncProblemGmailUi();
+          return;
+        }
+
+        if (!verifiedProblemAuth || !isValidStrictGmailAddress(verifiedProblemAuth.email)) {
+          syncProblemGmailUi();
+          showProblemGmailError("لا يمكن الإرسال قبل تأكيد حساب @gmail.com صحيح.");
+          return;
+        }
+
+        const activeLock = getActiveIpLock(currentClientIp);
+        if (activeLock && activeLock.lockedEmail && activeLock.lockedEmail !== verifiedProblemAuth.email) {
+          const rem = formatRemainingHoursMinutes(activeLock.expiresAt - Date.now());
+          showProblemGmailError(`هذا الـ IP مقفول على الجيميل (${activeLock.lockedEmail}) لمدة 24 ساعة (المتبقي: ${rem}).`);
+          return;
+        }
+
+        if (isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, verifiedProblemAuth.email)) {
+          syncProblemGmailUi();
+          return;
+        }
+
+        const quotaStatus = get24hQuotaStatus(verifiedProblemAuth.email, currentClientIp);
+        if (quotaStatus.reached) {
+          syncProblemGmailUi();
+          const chatBox = document.getElementById('chatBox');
+          if (chatBox && !chatBox.dataset.shown24hNotice) {
+            const waitMsg = document.createElement('div');
+            waitMsg.className = 'bg-amber-950/80 border-r-2 border-amber-400 px-2 py-1 rounded text-[11px] text-amber-200 leading-tight';
+            waitMsg.innerHTML = `<strong class="text-amber-300">تنبيه :</strong> ${PENDING_24H_MESSAGE_AR}`;
+            chatBox.appendChild(waitMsg);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            chatBox.dataset.shown24hNotice = "1";
+          }
+          return;
+        }
+
+        const input = document.getElementById('userInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const now = Date.now();
+        const remainingMs = PROBLEM_COOLDOWN_MS - (now - lastProblemSentAt);
+        if (lastProblemSentAt > 0 && remainingMs > 0) {
+          const secLeft = Math.ceil(remainingMs / 1000);
+          showProblemGmailError(`يرجى الانتظار ${secLeft} ثانية قبل إرسال رسالة أخرى.`);
+          return;
+        }
+
+        if (lastProblemText && text.toLowerCase() === lastProblemText.toLowerCase()) {
+          showProblemGmailError("تم إرسال هذه الرسالة مسبقاً، يرجى كتابة نص جديد.");
+          return;
+        }
+
+        clearProblemGmailError();
+        lastProblemSentAt = now;
+        lastProblemText = text;
+        recentProblemTimestamps = recentProblemTimestamps.filter(t => now - t < PROBLEM_WINDOW_MS);
+        recentProblemTimestamps.push(now);
+
+        bindIpToEmailFor24h(currentClientIp, verifiedProblemAuth.email);
+        incrementIpLockCount(currentClientIp, verifiedProblemAuth.email);
+        record24hQuotaUsage(verifiedProblemAuth.email, currentClientIp);
+        syncProblemGmailUi();
+
+        const senderName = verifiedProblemAuth.name || deriveNameFromGmail(verifiedProblemAuth.email);
+        const senderEmail = verifiedProblemAuth.email;
+        const perMinCount = recordProblemSenderActivity(MY_PROBLEM_SENDER_ID, senderEmail, senderName);
+
+        const chatBox = document.getElementById('chatBox');
+        const userMsg = document.createElement('div');
+        userMsg.className = 'bg-rose-500/20 border-l-2 border-rose-500 px-2 py-1 rounded text-[11px] self-end max-w-[85%]';
+        userMsg.innerHTML = `<div class="text-[9px] text-rose-300 font-bold" dir="ltr">${escapeChatHtml(senderName)} (${escapeChatHtml(senderEmail)})</div><div>${escapeChatHtml(text)}</div>`;
+        chatBox.appendChild(userMsg);
+
+        input.value = '';
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        await pushSiteEvent(
+          "verifie",
+          "⚠️ Signalement de problème (Problem Report)",
+          [
+            { name: "👤 الاسم بالجيمايل", value: senderName, inline: true },
+            { name: "📧 Gmail", value: senderEmail, inline: true },
+            { name: "🌐 IP", value: currentClientIp || "غير متوفر", inline: true },
+            { name: "🆔 Sender ID", value: MY_PROBLEM_SENDER_ID, inline: true },
+            { name: "📊 Rate / Min", value: `${perMinCount} msg/min`, inline: true },
+            { name: "🛡️ حظر من ديسكورد", value: `\`!block ${senderEmail}\``, inline: false },
+            { name: "📝 Message", value: text, inline: false }
+          ],
+          0xf43f5e
+        );
+
+        setTimeout(() => {
+          const botMsg = document.createElement('div');
+          botMsg.className = 'bg-slate-900/90 border-r-2 border-rose-500 px-2 py-1 rounded text-[11px] self-start max-w-[85%] leading-tight';
+          botMsg.innerHTML = `<strong class="text-rose-400">أهلا وسهلا :</strong> ${PENDING_24H_MESSAGE_AR}`;
+          chatBox.appendChild(botMsg);
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }, 600);
+      };
+
+      window.addEventListener('DOMContentLoaded', async () => {
+        syncDiscordVerifyReturnState();
+        renderPcSoftwareList();
+        renderRadioGrid();
+        await Promise.allSettled([fetchClientPublicIp(), syncBannedIpsFromFirebase()]);
+        applyIpBanRestrictionUi();
+        if (isCurrentIpBanned()) return;
+        notifyVisitorEntered();
+        syncProblemGmailUi();
+        initGoogleSignInButton();
+        syncRemoteProblemBannedList();
+        syncLicenseWingData(false);
+        setInterval(syncRemoteProblemBannedList, 10000);
+        setInterval(syncBannedIpsFromFirebase, 10000);
+        setInterval(() => syncLicenseWingData(isAdminUnlocked), 12000);
+        setInterval(syncProblem24hQuotaUi, 30000);
+        loadMoroccoWeather(true);
+        setInterval(() => loadMoroccoWeather(false), WEATHER_REFRESH_HOURS * 60 * 60 * 1000);
+      });
+
+      window.addEventListener('load', () => { initGoogleSignInButton(); });
+    })();
+  </script>
+</body>
+</html>
