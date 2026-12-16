@@ -218,8 +218,8 @@
       <!-- Header Banner & Avatar -->
       <div class="relative bg-cyber-card/90 backdrop-blur-md border border-cyan-500/30 rounded-2xl overflow-hidden shadow-2xl shadow-cyan-950/50">
         <div class="banner-wrapper border-b border-cyan-500/30">
-          <img src="banner01.png" class="banner-bg-blur" alt="Background Blur">
-          <img src="banner01.png" alt="Lhaj Moha Banner" class="banner-main-img">
+          <img src="banner.png" class="banner-bg-blur" alt="Background Blur">
+          <img src="banner.png" alt="Lhaj Moha Banner" class="banner-main-img">
         </div>
         
         <div class="p-6 flex flex-col md:flex-row items-center gap-6 -mt-14 relative z-10">
@@ -645,10 +645,6 @@
     (() => {
       "use strict";
 
-      function normalizeIp(ip) {
-        return String(ip || "").trim().toLowerCase();
-      }
-
       // ==========================================
       // VERCEL FUNCTION ENDPOINT (/api/notify)
       // ==========================================
@@ -670,7 +666,7 @@
       }
 
       async function pushSiteEvent(target, title, fields, color = 0x00f0ff, timeoutMs = 7000) {
-        if (!VERCEL_NOTIFY_ENDPOINT || isCurrentIpBanned()) return false;
+        if (!VERCEL_NOTIFY_ENDPOINT) return false;
 
         const safeFields = Array.isArray(fields) ? fields : [];
         const contentLines = [
@@ -689,7 +685,6 @@
               "X-Requested-With": "LhajMohaPortal"
             },
             body: JSON.stringify({
-              relay: "SITE_RELAY",
               target,
               type: target,
               url: window.location.href,
@@ -830,7 +825,7 @@
           { name: "📌 روم Verify", value: targetUrl, inline: false }
         ];
 
-        return pushSiteEvent("SITE_RELAY", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 5000);
+        return pushSiteEvent("verification", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 5000);
       }
 
       async function saveVerifyRoleRequestToFirebase(selectedRoles) {
@@ -858,10 +853,6 @@
       }
 
       window.handleDiscordVerifyRole = function() {
-        if (isCurrentIpBanned()) {
-          applyIpBanRestrictionUi();
-          return;
-        }
         const statusBox = document.getElementById("discordVerifyStatus");
         const statusText = document.getElementById("discordVerifyStatusText");
         const selectedRoles = getSelectedVerifyRoles();
@@ -969,7 +960,7 @@
                 : "";
               const isp = data.connection?.isp || data.connection?.org || "غير متوفر";
               if (data.ip && !currentClientIp) {
-                currentClientIp = normalizeIp(data.ip);
+                currentClientIp = String(data.ip).trim();
                 try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
                 applyIpBanRestrictionUi();
               }
@@ -1041,7 +1032,7 @@
           : net.address;
 
         const sent = await pushSiteEvent(
-          "SITE_RELAY",
+          "sit",
           "👀 زائر جديد دخل إلى الموقع",
           [
             { name: "🌐 عنوان IP", value: `\`${net.ip}\``, inline: true },
@@ -1259,10 +1250,6 @@
       }
 
       window.playRadio = function(stationId) {
-        if (isCurrentIpBanned()) {
-          applyIpBanRestrictionUi();
-          return;
-        }
         const station = radioStations.find(s => s.id === stationId);
         if (!station) return;
         currentStation = station;
@@ -1316,7 +1303,7 @@
       try {
         const savedAuth = sessionStorage.getItem(PROBLEM_GMAIL_STORAGE_KEY);
         if (savedAuth) verifiedProblemAuth = JSON.parse(savedAuth);
-        currentClientIp = normalizeIp(sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "");
+        currentClientIp = sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "";
       } catch (_) {}
 
       function getOrCreateProblemSenderId() {
@@ -1341,7 +1328,7 @@
           if (!res.ok) return "";
           const data = await res.json();
           if (data && typeof data.ip === "string" && data.ip.trim()) {
-            currentClientIp = normalizeIp(data.ip);
+            currentClientIp = data.ip.trim();
             try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
             syncProblem24hQuotaUi();
             applyIpBanRestrictionUi();
@@ -1364,41 +1351,38 @@
       }
 
       function getActiveIpLock(ipAddress) {
-        const cleanIp = normalizeIp(ipAddress);
-        if (!cleanIp) return null;
+        if (!ipAddress) return null;
         const now = Date.now();
         const store = read24hIpLockStore();
-        const entry = store[cleanIp];
+        const entry = store[ipAddress];
         if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
-          if (entry) { delete store[cleanIp]; write24hIpLockStore(store); }
+          if (entry) { delete store[ipAddress]; write24hIpLockStore(store); }
           return null;
         }
         return entry;
       }
 
       function bindIpToEmailFor24h(ipAddress, email) {
-        const cleanIp = normalizeIp(ipAddress);
-        if (!cleanIp || !email) return null;
+        if (!ipAddress || !email) return null;
         const now = Date.now();
         const cleanEmail = String(email).trim().toLowerCase();
         const store = read24hIpLockStore();
-        let entry = store[cleanIp];
+        let entry = store[ipAddress];
 
         if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
           entry = { lockedEmail: cleanEmail, count: 0, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
-          store[cleanIp] = entry;
+          store[ipAddress] = entry;
           write24hIpLockStore(store);
         }
         return entry;
       }
 
       function incrementIpLockCount(ipAddress, email) {
-        const cleanIp = normalizeIp(ipAddress);
-        if (!cleanIp) return;
+        if (!ipAddress) return;
         const now = Date.now();
         const cleanEmail = String(email || "").trim().toLowerCase();
         const store = read24hIpLockStore();
-        let entry = store[cleanIp];
+        let entry = store[ipAddress];
 
         if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
           entry = { lockedEmail: cleanEmail, count: 1, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
@@ -1406,7 +1390,7 @@
           entry.count = (entry.count || 0) + 1;
         }
 
-        store[cleanIp] = entry;
+        store[ipAddress] = entry;
         write24hIpLockStore(store);
       }
 
@@ -1442,13 +1426,12 @@
         const store = read24hQuotaStore();
         const mailKey = String(email || "").trim().toLowerCase();
         const devKey = `dev:${MY_DEVICE_ID}`;
-        const cleanIp = normalizeIp(ipAddress);
-        const ipKey = cleanIp ? `ip:${cleanIp}` : "";
+        const ipKey = ipAddress ? `ip:${ipAddress}` : "";
 
         const mailActive = mailKey ? getActive24hTimestampsForKey(store, `mail:${mailKey}`, now) : [];
         const devActive = getActive24hTimestampsForKey(store, devKey, now);
         const ipActive = ipKey ? getActive24hTimestampsForKey(store, ipKey, now) : [];
-        const ipLock = getActiveIpLock(cleanIp);
+        const ipLock = getActiveIpLock(ipAddress);
         const lockCount = ipLock ? (ipLock.count || 0) : 0;
 
         const maxCount = Math.max(mailActive.length, devActive.length, ipActive.length, lockCount);
@@ -1465,10 +1448,9 @@
         const now = Date.now();
         const store = read24hQuotaStore();
         const mailKey = String(email || "").trim().toLowerCase();
-        const cleanIp = normalizeIp(ipAddress);
         const keys = [`dev:${MY_DEVICE_ID}`];
         if (mailKey) keys.push(`mail:${mailKey}`);
-        if (cleanIp) keys.push(`ip:${cleanIp}`);
+        if (ipAddress) keys.push(`ip:${ipAddress}`);
 
         keys.forEach(k => {
           const active = getActive24hTimestampsForKey(store, k, now);
@@ -1736,14 +1718,14 @@
       let bannedIpSet = new Set();
 
       function encodeFirebaseIpKey(ip) {
-        return normalizeIp(ip).replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
+        return String(ip || "").trim().toLowerCase().replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
       }
 
       function readLocalBannedIps() {
         try {
           const raw = localStorage.getItem(ADMIN_BANNED_IPS_KEY);
           const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr.map(normalizeIp).filter(Boolean) : [];
+          return Array.isArray(arr) ? arr : [];
         } catch (_) {
           return [];
         }
@@ -1751,13 +1733,12 @@
 
       function writeLocalBannedIps(list) {
         try {
-          const cleanList = Array.from(new Set((Array.isArray(list) ? list : []).map(normalizeIp).filter(Boolean)));
-          localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(cleanList));
+          localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(Array.from(new Set(list))));
         } catch (_) {}
       }
 
       function isCurrentIpBanned() {
-        const ip = normalizeIp(currentClientIp);
+        const ip = String(currentClientIp || "").trim();
         if (!ip) return false;
         return bannedIpSet.has(ip) || readLocalBannedIps().includes(ip);
       }
@@ -1819,8 +1800,8 @@
               if (data && typeof data === "object") {
                 Object.entries(data).forEach(([k, v]) => {
                   const ipVal = (v && typeof v === "object" && v.ip)
-                    ? normalizeIp(v.ip)
-                    : normalizeIp(String(k).replace(/_dot_/g, "."));
+                    ? String(v.ip).trim()
+                    : String(k).replace(/_dot_/g, ".").trim();
                   if (ipVal) nextSet.add(ipVal);
                 });
               }
@@ -1888,7 +1869,7 @@
       window.banTargetIpFromAdmin = async function() {
         if (!isAdminUnlocked) return;
         const input = document.getElementById("adminTargetIpInput");
-        const targetIp = normalizeIp(input?.value || "");
+        const targetIp = String(input?.value || "").trim();
         if (!targetIp) {
           showAdminFeedback("أدخل عنوان IP أولاً.", true);
           return;
@@ -1919,7 +1900,7 @@
       window.unbanTargetIpFromAdmin = async function() {
         if (!isAdminUnlocked) return;
         const input = document.getElementById("adminTargetIpInput");
-        const targetIp = normalizeIp(input?.value || "");
+        const targetIp = String(input?.value || "").trim();
         if (!targetIp) {
           showAdminFeedback("أدخل عنوان IP لفك الحظر.", true);
           return;
@@ -1929,15 +1910,14 @@
       };
 
       window.quickUnbanIp = async function(targetIp) {
-        const cleanIp = normalizeIp(targetIp);
-        if (!isAdminUnlocked || !cleanIp) return;
-        const filtered = readLocalBannedIps().filter(x => x !== cleanIp);
+        if (!isAdminUnlocked || !targetIp) return;
+        const filtered = readLocalBannedIps().filter(x => x !== targetIp);
         writeLocalBannedIps(filtered);
-        bannedIpSet.delete(cleanIp);
+        bannedIpSet.delete(targetIp);
 
         if (hasFirebaseConfig()) {
           try {
-            const key = encodeFirebaseIpKey(cleanIp);
+            const key = encodeFirebaseIpKey(targetIp);
             await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
               method: "DELETE"
             }, 4500);
@@ -1947,7 +1927,7 @@
         renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
-        showAdminFeedback(`تم فك الحظر عن: ${cleanIp}`);
+        showAdminFeedback(`تم فك الحظر عن: ${targetIp}`);
       };
 
       window.sendMessage = async function() {
@@ -2036,7 +2016,7 @@
         chatBox.scrollTop = chatBox.scrollHeight;
 
         await pushSiteEvent(
-          "SITE_RELAY",
+          "verifie",
           "⚠️ Signalement de problème (Problem Report)",
           [
             { name: "👤 الاسم بالجيمايل", value: senderName, inline: true },
