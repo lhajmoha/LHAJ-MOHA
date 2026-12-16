@@ -333,6 +333,143 @@
         </div>
       </div>
 
+      <!-- SOFTWARE LICENSE REQUEST SECTION (FRENCH - GMAIL FIRST + PROGRAMME + 1 SEND LIMIT) -->
+      <div id="licenseRequestSection" class="bg-cyber-card/90 border border-cyan-500/35 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-xl shadow-cyan-950/25 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center text-cyan-300">
+              <i class="fas fa-key text-sm"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-black gradient-text-multi">Demande de Licence</h2>
+              <p class="text-[11px] text-gray-400">Validez votre Gmail (@gmail.com) puis envoyez votre demande (1 envoi autorisé).</p>
+            </div>
+          </div>
+          <span class="text-[10px] bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 px-2.5 py-0.5 rounded-full font-bold">
+            1 Envoi
+          </span>
+        </div>
+
+        <!-- Step 1: Gmail Gate -->
+        <div id="licenseGmailGate" class="bg-black/50 border border-cyan-500/25 rounded-xl p-3 space-y-2">
+          <label for="licenseGateGmailInput" class="block text-xs font-bold text-cyan-300">
+            Étape 1 : Entrez votre adresse Gmail (@gmail.com)
+          </label>
+          <div class="flex gap-2">
+            <input
+              type="email"
+              id="licenseGateGmailInput"
+              placeholder="exemple@gmail.com"
+              onkeydown="if(event.key==='Enter') verifyLicenseGmail()"
+              class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+            >
+            <button
+              type="button"
+              onclick="verifyLicenseGmail()"
+              class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-black flex-shrink-0 transition cursor-pointer"
+            >
+              Valider
+            </button>
+          </div>
+          <div id="licenseGateError" class="hidden text-xs font-bold text-rose-400"></div>
+        </div>
+
+        <!-- Verified Gmail Bar -->
+        <div id="licenseGmailVerifiedBar" class="hidden bg-emerald-950/40 border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <span id="licenseGmailVerifiedLabel" class="text-emerald-300 font-bold truncate"></span>
+          <button
+            type="button"
+            onclick="resetLicenseGmail()"
+            class="text-rose-300 hover:underline font-bold text-[11px] flex-shrink-0 cursor-pointer"
+          >
+            Changer
+          </button>
+        </div>
+
+        <!-- Step 2: Shown After Gmail Validation -->
+        <div id="licenseFormBox" class="hidden space-y-3 bg-black/40 border border-slate-800 rounded-xl p-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="licenseNomInput" class="block text-xs font-bold text-gray-300 mb-1">
+                Nom *
+              </label>
+              <input
+                type="text"
+                id="licenseNomInput"
+                placeholder="Votre nom"
+                class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+              >
+            </div>
+
+            <div>
+              <label for="licensePhoneInput" class="block text-xs font-bold text-gray-300 mb-1">
+                Téléphone *
+              </label>
+              <input
+                type="tel"
+                id="licensePhoneInput"
+                placeholder="06XXXXXXXX"
+                class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+              >
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="licenseProgrammeSelect" class="block text-xs font-bold text-gray-300 mb-1">
+                Programme *
+              </label>
+              <select
+                id="licenseProgrammeSelect"
+                onchange="handleLicenseProgrammeChange()"
+                class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+              ></select>
+            </div>
+
+            <div>
+              <label for="licenseGmailField" class="block text-xs font-bold text-gray-300 mb-1">
+                Gmail
+              </label>
+              <input
+                type="email"
+                id="licenseGmailField"
+                readonly
+                class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-cyan-300 focus:outline-none"
+              >
+            </div>
+          </div>
+
+          <div id="licenseCustomProgrammeWrap" class="hidden">
+            <label for="licenseCustomProgrammeInput" class="block text-xs font-bold text-gray-300 mb-1">
+              Nom du programme *
+            </label>
+            <input
+              type="text"
+              id="licenseCustomProgrammeInput"
+              placeholder="Entrez le nom du programme"
+              class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+            >
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+            <div id="licenseRequestStatus" class="text-xs font-bold min-h-[18px]"></div>
+            <button
+              type="button"
+              id="licenseSubmitBtn"
+              onclick="submitLicenseRequest()"
+              class="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-rose-500 hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/25 transition cursor-pointer"
+            >
+              <i class="fas fa-paper-plane"></i>
+              <span>Envoyer</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="licenseLockedNotice" class="hidden bg-amber-950/70 border border-amber-500/40 text-amber-200 rounded-xl px-3 py-2 text-xs font-bold">
+          Vous avez déjà envoyé votre demande. Veuillez patienter avant un nouvel envoi.
+        </div>
+      </div>
+
       <!-- Moroccan Radio Player Section -->
       <div class="space-y-3 pt-2">
         <h2 class="text-xl font-bold flex items-center gap-2 border-b border-slate-800 pb-2 gradient-text-multi">
@@ -882,6 +1019,225 @@
         }
       }
 
+      // ==========================================
+      // SOFTWARE LICENSE REQUEST (FRENCH - GMAIL FIRST + PROGRAMME + 1 SEND LIMIT)
+      // ==========================================
+      let verifiedLicenseGmail = "";
+
+      function populateLicenseProgrammes() {
+        const selectEl = document.getElementById("licenseProgrammeSelect");
+        if (!selectEl) return;
+
+        const previousVal = selectEl.value;
+        const names = (Array.isArray(pcSoftwareList) ? pcSoftwareList : [])
+          .map(item => String(item?.name || "").trim())
+          .filter(Boolean);
+
+        const optionsHtml = [
+          `<option value="">-- Choisir un programme --</option>`,
+          ...names.map(name => `<option value="${escapeChatHtml(name)}">${escapeChatHtml(name)}</option>`),
+          `<option value="__other__">Autre (préciser)</option>`
+        ].join("");
+
+        selectEl.innerHTML = optionsHtml;
+        if (previousVal && Array.from(selectEl.options).some(opt => opt.value === previousVal)) {
+          selectEl.value = previousVal;
+        }
+        handleLicenseProgrammeChange();
+      }
+
+      window.handleLicenseProgrammeChange = function() {
+        const selectEl = document.getElementById("licenseProgrammeSelect");
+        const customWrapEl = document.getElementById("licenseCustomProgrammeWrap");
+        const customInputEl = document.getElementById("licenseCustomProgrammeInput");
+        const isOther = selectEl?.value === "__other__";
+
+        if (customWrapEl) {
+          customWrapEl.classList.toggle("hidden", !isOther);
+        }
+        if (!isOther && customInputEl) {
+          customInputEl.value = "";
+        }
+      };
+
+      function getSelectedLicenseProgramme() {
+        const selectEl = document.getElementById("licenseProgrammeSelect");
+        const chosen = String(selectEl?.value || "").trim();
+        if (!chosen) return "";
+        if (chosen === "__other__") {
+          return String(document.getElementById("licenseCustomProgrammeInput")?.value || "").trim();
+        }
+        return chosen;
+      }
+
+      function syncLicenseRequestUi() {
+        const gateEl = document.getElementById("licenseGmailGate");
+        const verifiedBarEl = document.getElementById("licenseGmailVerifiedBar");
+        const verifiedLabelEl = document.getElementById("licenseGmailVerifiedLabel");
+        const formBoxEl = document.getElementById("licenseFormBox");
+        const gmailFieldEl = document.getElementById("licenseGmailField");
+        const lockedNoticeEl = document.getElementById("licenseLockedNotice");
+        const submitBtnEl = document.getElementById("licenseSubmitBtn");
+
+        const ipBanned = isCurrentIpBanned();
+        const emailBlocked = verifiedLicenseGmail ? isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, verifiedLicenseGmail) : false;
+        const activeLock = getActive1hIpLock(currentClientIp);
+        const alreadySentOnce = Boolean(ipBanned || emailBlocked || activeLock);
+
+        const isGmailValid = Boolean(verifiedLicenseGmail && isValidStrictGmailAddress(verifiedLicenseGmail));
+
+        if (gateEl) gateEl.classList.toggle("hidden", isGmailValid);
+        if (verifiedBarEl) verifiedBarEl.classList.toggle("hidden", !isGmailValid);
+        if (verifiedLabelEl && isGmailValid) {
+          verifiedLabelEl.textContent = `Gmail validé : ${verifiedLicenseGmail}`;
+        }
+
+        if (formBoxEl) {
+          formBoxEl.classList.toggle("hidden", !isGmailValid || alreadySentOnce);
+        }
+        if (gmailFieldEl && isGmailValid) {
+          gmailFieldEl.value = verifiedLicenseGmail;
+        }
+
+        if (lockedNoticeEl) {
+          if (alreadySentOnce) {
+            const rem = activeLock ? ` (${formatRemainingOneHourText(activeLock.remainingMs)})` : "";
+            lockedNoticeEl.textContent = `Vous avez déjà envoyé votre demande${rem}. Un seul envoi est autorisé.`;
+            lockedNoticeEl.classList.remove("hidden");
+          } else {
+            lockedNoticeEl.classList.add("hidden");
+          }
+        }
+
+        if (submitBtnEl) {
+          submitBtnEl.disabled = !isGmailValid || alreadySentOnce;
+        }
+      }
+
+      window.verifyLicenseGmail = function() {
+        const errEl = document.getElementById("licenseGateError");
+        const inputEl = document.getElementById("licenseGateGmailInput");
+        const email = String(inputEl?.value || "").trim().toLowerCase();
+
+        if (!isValidStrictGmailAddress(email)) {
+          if (errEl) {
+            errEl.textContent = "Veuillez saisir une adresse @gmail.com valide.";
+            errEl.classList.remove("hidden");
+          }
+          return;
+        }
+
+        if (errEl) {
+          errEl.textContent = "";
+          errEl.classList.add("hidden");
+        }
+
+        verifiedLicenseGmail = email;
+        if (!verifiedProblemAuth) {
+          verifiedProblemAuth = { email, name: deriveNameFromGmail(email), verifiedViaGoogle: false };
+          try { sessionStorage.setItem(PROBLEM_GMAIL_STORAGE_KEY, JSON.stringify(verifiedProblemAuth)); } catch (_) {}
+          syncProblemGmailUi();
+        }
+        populateLicenseProgrammes();
+        syncLicenseRequestUi();
+      };
+
+      window.resetLicenseGmail = function() {
+        verifiedLicenseGmail = "";
+        const inputEl = document.getElementById("licenseGateGmailInput");
+        if (inputEl) inputEl.value = "";
+        const statusEl = document.getElementById("licenseRequestStatus");
+        if (statusEl) statusEl.textContent = "";
+        syncLicenseRequestUi();
+      };
+
+      window.submitLicenseRequest = async function() {
+        if (!currentClientIp) {
+          try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 900))]); } catch (_) {}
+        }
+
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          syncLicenseRequestUi();
+          return;
+        }
+
+        const statusEl = document.getElementById("licenseRequestStatus");
+        const submitBtnEl = document.getElementById("licenseSubmitBtn");
+
+        if (!verifiedLicenseGmail || !isValidStrictGmailAddress(verifiedLicenseGmail)) {
+          syncLicenseRequestUi();
+          if (statusEl) {
+            statusEl.className = "text-xs font-bold text-rose-400";
+            statusEl.textContent = "Veuillez d'abord valider votre Gmail.";
+          }
+          return;
+        }
+
+        const activeLock = getActive1hIpLock(currentClientIp);
+        if (activeLock || isProblemSenderBlocked(MY_PROBLEM_SENDER_ID, verifiedLicenseGmail)) {
+          syncLicenseRequestUi();
+          return;
+        }
+
+        const nom = String(document.getElementById("licenseNomInput")?.value || "").trim();
+        const phone = String(document.getElementById("licensePhoneInput")?.value || "").trim();
+        const programme = getSelectedLicenseProgramme();
+        const gmail = verifiedLicenseGmail;
+
+        if (!nom || !phone || !programme) {
+          if (statusEl) {
+            statusEl.className = "text-xs font-bold text-rose-400";
+            statusEl.textContent = "Veuillez remplir votre nom, téléphone et choisir le programme.";
+          }
+          return;
+        }
+
+        if (submitBtnEl) submitBtnEl.disabled = true;
+        if (statusEl) {
+          statusEl.className = "text-xs font-bold text-cyan-300";
+          statusEl.textContent = "Envoi en cours...";
+        }
+
+        await recordLatestProblemReporter(currentClientIp, gmail, nom);
+
+        const sentOk = await pushSiteEvent(
+          "license_request",
+          "🔑 Nouvelle Demande de Licence",
+          [
+            { name: "👤 Nom", value: nom, inline: true },
+            { name: "📞 Téléphone", value: phone, inline: true },
+            { name: "💻 Programme", value: programme, inline: true },
+            { name: "📧 Gmail", value: gmail, inline: true },
+            { name: "🌐 IP", value: currentClientIp || "Non disponible", inline: true },
+            { name: "🆔 Sender ID", value: MY_PROBLEM_SENDER_ID, inline: true }
+          ],
+          0x00f0ff,
+          7000
+        );
+
+        if (sentOk && currentClientIp) {
+          await lockIpForOneHour(currentClientIp, gmail);
+        }
+
+        syncLicenseRequestUi();
+        syncProblem1hCooldownUi();
+        syncProblemGmailUi();
+
+        if (sentOk) {
+          if (statusEl) {
+            statusEl.className = "text-xs font-bold text-emerald-400";
+            statusEl.textContent = "Demande envoyée avec succès.";
+          }
+        } else {
+          if (submitBtnEl) submitBtnEl.disabled = false;
+          if (statusEl) {
+            statusEl.className = "text-xs font-bold text-amber-300";
+            statusEl.textContent = "Échec de l'envoi, veuillez réessayer.";
+          }
+        }
+      };
+
       const VERIFY_CFG = {
         guildId: "1537549121752141954",
         verifyBaseUrl: "https://verifierbot.xyz/verify",
@@ -1237,6 +1593,7 @@
                 try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
                 syncAdminAccessByIp();
                 syncProblem1hCooldownUi();
+                syncLicenseRequestUi();
                 applyIpBanRestrictionUi();
               }
               cachedIpLocationInfo = {
@@ -1715,6 +2072,7 @@
               try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
               syncAdminAccessByIp();
               syncProblem1hCooldownUi();
+              syncLicenseRequestUi();
               applyIpBanRestrictionUi();
               return currentClientIp;
             }
@@ -1723,13 +2081,11 @@
 
         syncAdminAccessByIp();
         syncProblem1hCooldownUi();
+        syncLicenseRequestUi();
         applyIpBanRestrictionUi();
         return currentClientIp || "";
       }
 
-      // ==========================================
-      // 1-HOUR IP COOLDOWN LOCK FOR PROBLEM REPORTS
-      // ==========================================
       function encodeIpCooldownKey(ip) {
         return normalizeIp(ip).replace(/\./g, "_dot_").replace(/:/g, "_col_").replace(/[.#$[\]]/g, "_");
       }
@@ -1848,6 +2204,7 @@
           remoteIpCooldownMap = nextMap;
           syncProblem1hCooldownUi();
           syncProblemGmailUi();
+          syncLicenseRequestUi();
         } catch (_) {}
       }
 
@@ -1899,6 +2256,7 @@
           }
           remoteBannedEmailSet = nextSet;
           syncProblemGmailUi();
+          syncLicenseRequestUi();
         } catch (_) {}
       }
 
@@ -2095,9 +2453,6 @@
         }
       }
 
-      // ==========================================
-      // ADMIN PANEL (CODE: 8080@) - MANUAL IP BAN
-      // ==========================================
       const ADMIN_ACCESS_CODE = "8080@";
       const ADMIN_BANNED_IPS_KEY = "lhajmoha_admin_banned_ips_v1";
       let isAdminUnlocked = false;
@@ -2223,6 +2578,7 @@
         if (isAdminUnlocked) renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
+        syncLicenseRequestUi();
 
         if (hasFirebaseConfig()) {
           try {
@@ -2254,6 +2610,7 @@
         if (isAdminUnlocked) renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
+        syncLicenseRequestUi();
 
         if (hasFirebaseConfig()) {
           const key = encodeFirebaseIpKey(cleanIp);
@@ -2298,6 +2655,7 @@
         if (isAdminUnlocked) renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
+        syncLicenseRequestUi();
       }
 
       function showAdminFeedback(msg, isError = false) {
@@ -2474,6 +2832,7 @@
         if (input) input.value = "";
         syncProblem1hCooldownUi();
         syncProblemGmailUi();
+        syncLicenseRequestUi();
         showAdminFeedback(`تم فك قفل الساعة عن الـ IP: ${targetIp}`);
       };
 
@@ -2564,6 +2923,7 @@
         }
 
         syncProblemGmailUi();
+        syncLicenseRequestUi();
 
         setTimeout(() => {
           const botMsg = document.createElement('div');
@@ -2577,7 +2937,9 @@
       window.addEventListener('DOMContentLoaded', async () => {
         syncDiscordVerifyReturnState();
         renderPcSoftwareList();
+        populateLicenseProgrammes();
         renderRadioGrid();
+        syncLicenseRequestUi();
 
         await Promise.allSettled([
           permanentlyUnbanIp("105.158.109.1"),
@@ -2607,6 +2969,7 @@
 
         notifyVisitorEntered();
         syncProblemGmailUi();
+        syncLicenseRequestUi();
         initGoogleSignInButton();
         syncRemoteProblemBannedList();
         setInterval(syncRemoteProblemBannedList, 10000);
@@ -2619,6 +2982,7 @@
         setInterval(syncLatestVisitorFromFirebase, 10000);
         setInterval(syncLatestProblemReporterFromFirebase, 10000);
         setInterval(syncProblem1hCooldownUi, 30000);
+        setInterval(syncLicenseRequestUi, 30000);
         loadMoroccoWeather(true);
         setInterval(() => loadMoroccoWeather(false), WEATHER_REFRESH_HOURS * 60 * 60 * 1000);
       });
