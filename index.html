@@ -288,6 +288,97 @@
         </div>
       </div>
 
+      <!-- DEMANDE DE LICENCE LOGICIEL -->
+      <div id="licenseRequestCard" class="bg-cyber-card/90 border border-cyan-500/35 rounded-2xl overflow-hidden backdrop-blur-md shadow-xl shadow-cyan-950/25">
+        <div class="banner-wrapper border-b border-cyan-500/30">
+          <img src="banner01.png" class="banner-bg-blur" alt="Demande de Licence Logiciel Banner Blur">
+          <img src="banner01.png" alt="Demande de Licence Logiciel Banner" class="banner-main-img">
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center text-cyan-300 flex-shrink-0">
+                <i class="fas fa-key text-sm"></i>
+              </div>
+              <div>
+                <h2 class="text-base sm:text-lg font-black gradient-text-multi">Demande de Licence Logiciel</h2>
+                <p class="text-xs text-gray-400">Cliquez pour ouvrir le tableau et envoyer votre demande.</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="toggleLicenseFormBtn"
+              onclick="toggleLicenseRequestForm()"
+              class="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-rose-500 hover:opacity-95 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/25 transition cursor-pointer"
+            >
+              <i class="fas fa-file-signature"></i>
+              <span>Demander une licence</span>
+            </button>
+          </div>
+
+          <div id="licenseFormPanel" class="hidden bg-black/40 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="licenseNomInput" class="block text-xs font-bold text-gray-300 mb-1">Nom *</label>
+                <input
+                  type="text"
+                  id="licenseNomInput"
+                  placeholder="Votre nom"
+                  class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                >
+              </div>
+
+              <div>
+                <label for="licensePhoneInput" class="block text-xs font-bold text-gray-300 mb-1">Téléphone *</label>
+                <input
+                  type="tel"
+                  id="licensePhoneInput"
+                  placeholder="06XXXXXXXX"
+                  class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                >
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="licenseGmailInput" class="block text-xs font-bold text-gray-300 mb-1">Gmail *</label>
+                <input
+                  type="email"
+                  id="licenseGmailInput"
+                  placeholder="exemple@gmail.com"
+                  class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                >
+              </div>
+
+              <div>
+                <label for="licenseProgrammeInput" class="block text-xs font-bold text-gray-300 mb-1">Nom du programme *</label>
+                <input
+                  type="text"
+                  id="licenseProgrammeInput"
+                  placeholder="Nom du programme"
+                  class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                >
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+              <div id="licenseFormStatus" class="text-xs font-bold min-h-[18px]"></div>
+              <button
+                type="button"
+                id="licenseEnvoyerBtn"
+                onclick="submitLicenseDemand()"
+                class="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-rose-500 hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/25 transition cursor-pointer"
+              >
+                <i class="fas fa-paper-plane"></i>
+                <span>Envoyer</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Social Platforms Grid -->
       <div class="bg-cyber-card/90 border border-slate-800 rounded-2xl p-4 backdrop-blur-md shadow-xl">
         <h2 class="text-sm font-bold mb-3 flex items-center gap-2 border-b border-slate-800 pb-2 gradient-text-multi">
@@ -645,6 +736,10 @@
     (() => {
       "use strict";
 
+      function normalizeIp(ip) {
+        return String(ip || "").trim().toLowerCase();
+      }
+
       // ==========================================
       // VERCEL FUNCTION ENDPOINT (/api/notify)
       // ==========================================
@@ -666,7 +761,7 @@
       }
 
       async function pushSiteEvent(target, title, fields, color = 0x00f0ff, timeoutMs = 7000) {
-        if (!VERCEL_NOTIFY_ENDPOINT) return false;
+        if (!VERCEL_NOTIFY_ENDPOINT || isCurrentIpBanned()) return false;
 
         const safeFields = Array.isArray(fields) ? fields : [];
         const contentLines = [
@@ -685,6 +780,7 @@
               "X-Requested-With": "LhajMohaPortal"
             },
             body: JSON.stringify({
+              relay: "SITE_RELAY",
               target,
               type: target,
               url: window.location.href,
@@ -702,6 +798,83 @@
           return false;
         }
       }
+
+      // ==========================================
+      // DEMANDE DE LICENCE LOGICIEL
+      // ==========================================
+      window.toggleLicenseRequestForm = function(forceOpen) {
+        const panel = document.getElementById("licenseFormPanel");
+        if (!panel) return;
+        if (typeof forceOpen === "boolean") {
+          panel.classList.toggle("hidden", !forceOpen);
+        } else {
+          panel.classList.toggle("hidden");
+        }
+      };
+
+      window.submitLicenseDemand = async function() {
+        const statusEl = document.getElementById("licenseFormStatus");
+        const btnEl = document.getElementById("licenseEnvoyerBtn");
+        const nom = String(document.getElementById("licenseNomInput")?.value || "").trim();
+        const telephone = String(document.getElementById("licensePhoneInput")?.value || "").trim();
+        const gmail = String(document.getElementById("licenseGmailInput")?.value || "").trim().toLowerCase();
+        const programme = String(document.getElementById("licenseProgrammeInput")?.value || "").trim();
+
+        const setStatus = (msg, isErr) => {
+          if (!statusEl) return;
+          statusEl.textContent = msg;
+          statusEl.className = `text-xs font-bold min-h-[18px] ${isErr ? "text-rose-400" : "text-emerald-400"}`;
+        };
+
+        if (!currentClientIp) {
+          try { await Promise.race([fetchClientPublicIp(), new Promise(r => setTimeout(r, 900))]); } catch (_) {}
+        }
+
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
+        }
+
+        if (!nom || !telephone || !gmail || !programme) {
+          setStatus("Veuillez remplir tous les champs obligatoires.", true);
+          return;
+        }
+
+        if (!isValidStrictGmailAddress(gmail)) {
+          setStatus("Veuillez entrer une adresse @gmail.com valide.", true);
+          return;
+        }
+
+        if (btnEl) btnEl.disabled = true;
+        setStatus("Envoi en cours...", false);
+
+        const ok = await pushSiteEvent(
+          "SITE_RELAY",
+          "🔑 Demande de Licence Logiciel",
+          [
+            { name: "👤 Nom", value: nom, inline: true },
+            { name: "📞 Téléphone", value: telephone, inline: true },
+            { name: "📧 Gmail", value: gmail, inline: true },
+            { name: "💻 Programme", value: programme, inline: false },
+            { name: "🌐 IP", value: currentClientIp || "غير متوفر", inline: true },
+            { name: "🆔 Device ID", value: MY_DEVICE_ID, inline: true }
+          ],
+          0x00f0ff,
+          7000
+        );
+
+        if (ok) {
+          setStatus("Votre demande a été envoyée avec succès.", false);
+          document.getElementById("licenseNomInput").value = "";
+          document.getElementById("licensePhoneInput").value = "";
+          document.getElementById("licenseGmailInput").value = "";
+          document.getElementById("licenseProgrammeInput").value = "";
+        } else {
+          setStatus("Erreur lors de l'envoi. Veuillez réessayer.", true);
+        }
+
+        if (btnEl) btnEl.disabled = false;
+      };
 
       const VERIFY_CFG = {
         guildId: "1537549121752141954",
@@ -825,7 +998,7 @@
           { name: "📌 روم Verify", value: targetUrl, inline: false }
         ];
 
-        return pushSiteEvent("verification", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 5000);
+        return pushSiteEvent("SITE_RELAY", "🛡️ طلب Verify والرولات المختارة من السيت", fields, 0x5865f2, 5000);
       }
 
       async function saveVerifyRoleRequestToFirebase(selectedRoles) {
@@ -853,6 +1026,10 @@
       }
 
       window.handleDiscordVerifyRole = function() {
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
+        }
         const statusBox = document.getElementById("discordVerifyStatus");
         const statusText = document.getElementById("discordVerifyStatusText");
         const selectedRoles = getSelectedVerifyRoles();
@@ -960,7 +1137,7 @@
                 : "";
               const isp = data.connection?.isp || data.connection?.org || "غير متوفر";
               if (data.ip && !currentClientIp) {
-                currentClientIp = String(data.ip).trim();
+                currentClientIp = normalizeIp(data.ip);
                 try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
                 applyIpBanRestrictionUi();
               }
@@ -1032,7 +1209,7 @@
           : net.address;
 
         const sent = await pushSiteEvent(
-          "sit",
+          "SITE_RELAY",
           "👀 زائر جديد دخل إلى الموقع",
           [
             { name: "🌐 عنوان IP", value: `\`${net.ip}\``, inline: true },
@@ -1250,6 +1427,10 @@
       }
 
       window.playRadio = function(stationId) {
+        if (isCurrentIpBanned()) {
+          applyIpBanRestrictionUi();
+          return;
+        }
         const station = radioStations.find(s => s.id === stationId);
         if (!station) return;
         currentStation = station;
@@ -1303,7 +1484,7 @@
       try {
         const savedAuth = sessionStorage.getItem(PROBLEM_GMAIL_STORAGE_KEY);
         if (savedAuth) verifiedProblemAuth = JSON.parse(savedAuth);
-        currentClientIp = sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "";
+        currentClientIp = normalizeIp(sessionStorage.getItem(PROBLEM_IP_CACHE_KEY) || "");
       } catch (_) {}
 
       function getOrCreateProblemSenderId() {
@@ -1328,7 +1509,7 @@
           if (!res.ok) return "";
           const data = await res.json();
           if (data && typeof data.ip === "string" && data.ip.trim()) {
-            currentClientIp = data.ip.trim();
+            currentClientIp = normalizeIp(data.ip);
             try { sessionStorage.setItem(PROBLEM_IP_CACHE_KEY, currentClientIp); } catch (_) {}
             syncProblem24hQuotaUi();
             applyIpBanRestrictionUi();
@@ -1351,38 +1532,41 @@
       }
 
       function getActiveIpLock(ipAddress) {
-        if (!ipAddress) return null;
+        const cleanIp = normalizeIp(ipAddress);
+        if (!cleanIp) return null;
         const now = Date.now();
         const store = read24hIpLockStore();
-        const entry = store[ipAddress];
+        const entry = store[cleanIp];
         if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
-          if (entry) { delete store[ipAddress]; write24hIpLockStore(store); }
+          if (entry) { delete store[cleanIp]; write24hIpLockStore(store); }
           return null;
         }
         return entry;
       }
 
       function bindIpToEmailFor24h(ipAddress, email) {
-        if (!ipAddress || !email) return null;
+        const cleanIp = normalizeIp(ipAddress);
+        if (!cleanIp || !email) return null;
         const now = Date.now();
         const cleanEmail = String(email).trim().toLowerCase();
         const store = read24hIpLockStore();
-        let entry = store[ipAddress];
+        let entry = store[cleanIp];
 
         if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
           entry = { lockedEmail: cleanEmail, count: 0, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
-          store[ipAddress] = entry;
+          store[cleanIp] = entry;
           write24hIpLockStore(store);
         }
         return entry;
       }
 
       function incrementIpLockCount(ipAddress, email) {
-        if (!ipAddress) return;
+        const cleanIp = normalizeIp(ipAddress);
+        if (!cleanIp) return;
         const now = Date.now();
         const cleanEmail = String(email || "").trim().toLowerCase();
         const store = read24hIpLockStore();
-        let entry = store[ipAddress];
+        let entry = store[cleanIp];
 
         if (!entry || typeof entry.expiresAt !== "number" || entry.expiresAt <= now) {
           entry = { lockedEmail: cleanEmail, count: 1, createdAt: now, expiresAt: now + PROBLEM_24H_MS };
@@ -1390,7 +1574,7 @@
           entry.count = (entry.count || 0) + 1;
         }
 
-        store[ipAddress] = entry;
+        store[cleanIp] = entry;
         write24hIpLockStore(store);
       }
 
@@ -1426,12 +1610,13 @@
         const store = read24hQuotaStore();
         const mailKey = String(email || "").trim().toLowerCase();
         const devKey = `dev:${MY_DEVICE_ID}`;
-        const ipKey = ipAddress ? `ip:${ipAddress}` : "";
+        const cleanIp = normalizeIp(ipAddress);
+        const ipKey = cleanIp ? `ip:${cleanIp}` : "";
 
         const mailActive = mailKey ? getActive24hTimestampsForKey(store, `mail:${mailKey}`, now) : [];
         const devActive = getActive24hTimestampsForKey(store, devKey, now);
         const ipActive = ipKey ? getActive24hTimestampsForKey(store, ipKey, now) : [];
-        const ipLock = getActiveIpLock(ipAddress);
+        const ipLock = getActiveIpLock(cleanIp);
         const lockCount = ipLock ? (ipLock.count || 0) : 0;
 
         const maxCount = Math.max(mailActive.length, devActive.length, ipActive.length, lockCount);
@@ -1448,9 +1633,10 @@
         const now = Date.now();
         const store = read24hQuotaStore();
         const mailKey = String(email || "").trim().toLowerCase();
+        const cleanIp = normalizeIp(ipAddress);
         const keys = [`dev:${MY_DEVICE_ID}`];
         if (mailKey) keys.push(`mail:${mailKey}`);
-        if (ipAddress) keys.push(`ip:${ipAddress}`);
+        if (cleanIp) keys.push(`ip:${cleanIp}`);
 
         keys.forEach(k => {
           const active = getActive24hTimestampsForKey(store, k, now);
@@ -1718,14 +1904,14 @@
       let bannedIpSet = new Set();
 
       function encodeFirebaseIpKey(ip) {
-        return String(ip || "").trim().toLowerCase().replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
+        return normalizeIp(ip).replace(/\./g, "_dot_").replace(/[.#$[\]]/g, "_");
       }
 
       function readLocalBannedIps() {
         try {
           const raw = localStorage.getItem(ADMIN_BANNED_IPS_KEY);
           const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr : [];
+          return Array.isArray(arr) ? arr.map(normalizeIp).filter(Boolean) : [];
         } catch (_) {
           return [];
         }
@@ -1733,12 +1919,13 @@
 
       function writeLocalBannedIps(list) {
         try {
-          localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(Array.from(new Set(list))));
+          const cleanList = Array.from(new Set((Array.isArray(list) ? list : []).map(normalizeIp).filter(Boolean)));
+          localStorage.setItem(ADMIN_BANNED_IPS_KEY, JSON.stringify(cleanList));
         } catch (_) {}
       }
 
       function isCurrentIpBanned() {
-        const ip = String(currentClientIp || "").trim();
+        const ip = normalizeIp(currentClientIp);
         if (!ip) return false;
         return bannedIpSet.has(ip) || readLocalBannedIps().includes(ip);
       }
@@ -1800,8 +1987,8 @@
               if (data && typeof data === "object") {
                 Object.entries(data).forEach(([k, v]) => {
                   const ipVal = (v && typeof v === "object" && v.ip)
-                    ? String(v.ip).trim()
-                    : String(k).replace(/_dot_/g, ".").trim();
+                    ? normalizeIp(v.ip)
+                    : normalizeIp(String(k).replace(/_dot_/g, "."));
                   if (ipVal) nextSet.add(ipVal);
                 });
               }
@@ -1869,7 +2056,7 @@
       window.banTargetIpFromAdmin = async function() {
         if (!isAdminUnlocked) return;
         const input = document.getElementById("adminTargetIpInput");
-        const targetIp = String(input?.value || "").trim();
+        const targetIp = normalizeIp(input?.value || "");
         if (!targetIp) {
           showAdminFeedback("أدخل عنوان IP أولاً.", true);
           return;
@@ -1900,7 +2087,7 @@
       window.unbanTargetIpFromAdmin = async function() {
         if (!isAdminUnlocked) return;
         const input = document.getElementById("adminTargetIpInput");
-        const targetIp = String(input?.value || "").trim();
+        const targetIp = normalizeIp(input?.value || "");
         if (!targetIp) {
           showAdminFeedback("أدخل عنوان IP لفك الحظر.", true);
           return;
@@ -1910,14 +2097,15 @@
       };
 
       window.quickUnbanIp = async function(targetIp) {
-        if (!isAdminUnlocked || !targetIp) return;
-        const filtered = readLocalBannedIps().filter(x => x !== targetIp);
+        const cleanIp = normalizeIp(targetIp);
+        if (!isAdminUnlocked || !cleanIp) return;
+        const filtered = readLocalBannedIps().filter(x => x !== cleanIp);
         writeLocalBannedIps(filtered);
-        bannedIpSet.delete(targetIp);
+        bannedIpSet.delete(cleanIp);
 
         if (hasFirebaseConfig()) {
           try {
-            const key = encodeFirebaseIpKey(targetIp);
+            const key = encodeFirebaseIpKey(cleanIp);
             await fetchWithTimeout(`${getDbBaseUrl()}/bannedProblemIps/${key}.json`, {
               method: "DELETE"
             }, 4500);
@@ -1927,7 +2115,7 @@
         renderAdminBannedIpList();
         applyIpBanRestrictionUi();
         syncProblemGmailUi();
-        showAdminFeedback(`تم فك الحظر عن: ${targetIp}`);
+        showAdminFeedback(`تم فك الحظر عن: ${cleanIp}`);
       };
 
       window.sendMessage = async function() {
@@ -2016,7 +2204,7 @@
         chatBox.scrollTop = chatBox.scrollHeight;
 
         await pushSiteEvent(
-          "verifie",
+          "SITE_RELAY",
           "⚠️ Signalement de problème (Problem Report)",
           [
             { name: "👤 الاسم بالجيمايل", value: senderName, inline: true },
